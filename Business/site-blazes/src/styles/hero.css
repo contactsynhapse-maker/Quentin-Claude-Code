@@ -1,0 +1,127 @@
+/* ==================================================================
+   hero.css — SECTION 1 : le hero en calques
+   ================================================================== */
+
+/* La section prend toute la hauteur de l'écran.
+   svh = "small viewport height" : la hauteur visible sur mobile même
+   quand la barre d'adresse du navigateur est affichée (100vh déborde). */
+.hero {
+  position: relative;
+  height: 100vh; /* secours pour les vieux navigateurs */
+  height: 100svh;
+  overflow: hidden; /* on coupe ce qui dépasse de l'écran */
+  background: var(--c-nuit);
+}
+
+/* ------------------------------------------------------------------
+   LA SCÈNE : un cadre au format des images (16:9 en paysage)
+   qui COUVRE l'écran, comme "object-fit: cover", mais pour tous
+   les calques à la fois.
+   - largeur = la plus grande valeur entre la largeur de l'écran et
+     (hauteur de l'écran × 16/9) → l'écran est toujours rempli ;
+   - aspect-ratio garde la bonne proportion ;
+   - on centre le cadre avec left/top 50% + translate(-50%, -50%).
+   Résultat : tout ce qu'on positionne en % dans la scène tombe
+   TOUJOURS au même endroit de l'image, sur PC comme sur téléphone.
+   ------------------------------------------------------------------ */
+.hero__scene {
+  --ratio-l: 16; /* largeur des images */
+  --ratio-h: 9; /* hauteur des images */
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100svh * var(--ratio-l) / var(--ratio-h));
+  aspect-ratio: var(--ratio-l) / var(--ratio-h);
+  transform: translate(-50%, -50%);
+
+  /* "Container query" : les enfants peuvent utiliser l'unité cqi
+     (1cqi = 1 % de la LARGEUR DE LA SCÈNE). Le titre grandit donc
+     exactement comme l'image : les toits recouvrent toujours la
+     même partie des lettres. */
+  container-type: inline-size;
+}
+
+/* Sur un écran en hauteur, on passe au cadrage portrait 9:16
+   (les images portrait sont chargées par <picture> dans le HTML). */
+@media (orientation: portrait) {
+  .hero__scene {
+    --ratio-l: 9;
+    --ratio-h: 16;
+  }
+}
+
+/* ------------------------------------------------------------------
+   LES CALQUES IMAGES : empilés les uns sur les autres
+   ------------------------------------------------------------------ */
+.hero__calque {
+  position: absolute;
+  inset: 0; /* = top/right/bottom/left à 0 : occupe toute la scène */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* z-index = ordre d'empilement. Plus le nombre est grand, plus
+   l'élément est "devant". */
+.hero__calque--ciel {
+  z-index: 1;
+}
+.hero__calque--ville {
+  z-index: 3;
+}
+
+/* ------------------------------------------------------------------
+   LE TITRE, coincé ENTRE le ciel (1) et la ville (3)
+   ------------------------------------------------------------------ */
+.hero__titre {
+  --titre-taille: 25cqi; /* taille des lettres, relative à la scène */
+  --titre-haut: 31%; /* position verticale du haut des lettres */
+
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: var(--titre-haut);
+  margin: 0;
+
+  font-family: var(--f-titre);
+  font-weight: 400;
+  font-size: var(--titre-taille);
+  line-height: 0.8; /* lignes serrées : la boîte du texte colle aux lettres */
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--c-creme);
+
+  /* Léger halo orangé : les lettres semblent éclairées par le couchant */
+  text-shadow: 0 0 0.12em rgb(255 150 80 / 0.35);
+  pointer-events: none;
+}
+
+@media (orientation: portrait) {
+  .hero__titre {
+    --titre-taille: 32cqi;
+    --titre-haut: 37%;
+  }
+}
+
+/* ------------------------------------------------------------------
+   L'ACCROCHE en bas de l'écran
+   ------------------------------------------------------------------ */
+.hero__accroche {
+  position: absolute;
+  z-index: 4;
+  left: var(--gouttiere);
+  right: var(--gouttiere);
+  bottom: clamp(20px, 5svh, 48px);
+  margin: 0;
+  text-align: center;
+  font-size: clamp(0.8rem, 0.7rem + 0.4vw, 1rem);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(255 241 223 / 0.85);
+}

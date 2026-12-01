@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- ⚠️ MAQUETTE DE DÉMARCHAGE : on interdit l'indexation par Google
+         tant que le client n'a pas signé. À RETIRER à la mise en ligne. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- SEO : titre et description lus par Google (textes provisoires) -->
+    <title>Blazes – Sauces piquantes artisanales fabriquées à Toulouse</title>
+    <meta
+      name="description"
+      content="Blazes, sauces piquantes artisanales fruit et piment fabriquées à Toulouse en petites séries. Everything Toulouse, Mango Mood, Hot Kiss, Back to Burn…"
+    />
+    <meta name="theme-color" content="#241a45" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Les styles sont liés ICI (et pas importés en JavaScript) :
+         ainsi la page reste stylée même si le JavaScript ne charge pas. -->
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+
+  <body>
+    <!-- ============ EN-TÊTE ============ -->
+    <header class="entete">
+      <!-- Placeholder du logo : à remplacer par le SVG officiel -->
+      <a class="entete__logo" href="#accueil" aria-label="Blazes, retour à l'accueil">Blazes</a>
+      <a class="entete__cta" href="https://blazeshotsauces.com/collections/all">Boutique</a>
+    </header>
+
+    <main>
+      <!-- ============ SECTION 1 · HERO EN CALQUES ============
+           Ordre d'empilement (du fond vers l'avant) :
+             1. le ciel            (.hero__calque--ciel)
+             2. le titre BLAZES    (.hero__titre)
+             3. la ville + Garonne (.hero__calque--ville, ciel transparent)
+           Comme la ville est AU-DESSUS du titre, les toits passent
+           devant les lettres → effet de profondeur. -->
+      <section class="hero" id="accueil" aria-labelledby="hero-titre">
+        <!-- La "scène" : un cadre au format exact des images, qui
+             couvre tout l'écran. Tous les calques sont dedans, donc
+             ils restent parfaitement alignés quelle que soit la taille
+             de l'écran. -->
+        <div class="hero__scene">
+          <!-- CALQUE 1 : le ciel -->
+          <picture>
+            <!-- Sur un écran en hauteur (téléphone), on charge le cadrage portrait -->
+            <source media="(orientation: portrait)" srcset="/src/assets/hero/ciel-portrait.svg" />
+            <img
+              class="hero__calque hero__calque--ciel"
+              src="/src/assets/hero/ciel-paysage.svg"
+              alt=""
+              width="1600"
+              height="900"
+            />
+          </picture>
+
+          <!-- CALQUE 2 : le titre. C'est du VRAI texte (pas une image) :
+               Google le lit, et il reste net à toutes les tailles.
+               La partie "sr-only" est lue par Google et les lecteurs
+               d'écran, mais invisible à l'œil. -->
+          <h1 class="hero__titre" id="hero-titre">
+            Blazes<span class="sr-only"> – sauces piquantes artisanales de Toulouse</span>
+          </h1>
+
+          <!-- CALQUE 3 : la ville et la Garonne (ciel transparent) -->
+          <picture>
+            <source media="(orientation: portrait)" srcset="/src/assets/hero/ville-portrait.svg" />
+            <img
+              class="hero__calque hero__calque--ville"
+              src="/src/assets/hero/ville-paysage.svg"
+              alt="Les toits de briques de Toulouse et la Garonne au coucher du soleil"
+              width="1600"
+              height="900"
+              fetchpriority="high"
+            />
+          </picture>
+        </div>
+
+        <!-- Accroche, hors de la scène pour rester lisible sur tous les écrans -->
+        <p class="hero__accroche">
+          Sauces piquantes artisanales<span class="ordi-seulement" aria-hidden="true"> · </span><br class="mobile-seulement" />
+          Fabriquées à Toulouse
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

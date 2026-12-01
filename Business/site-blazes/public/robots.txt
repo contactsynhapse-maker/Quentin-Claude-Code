@@ -1,0 +1,4 @@
+# MAQUETTE DE DÉMARCHAGE : on bloque tous les robots.
+# À remplacer par "Allow: /" + le sitemap à la mise en ligne.
+User-agent: *
+Disallow: /
