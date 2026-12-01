@@ -35,6 +35,12 @@ export const sauces = [
     phrase: "L'originale, la première, la summer vibes.",
     couleur: '#f6a46b',
     url: BOUTIQUE + 'everything-toulouse',
+    ingredients: 'Pêche jaune, abricot, oignon, poivron rouge, piment antillais, citron, vinaigre',
+    // Bouteille 3D : texture de la face avant + couleur de la sauce
+    bouteille: {
+      etiquette: new URL('../assets/bouteille/etiquette-face.webp', import.meta.url).href,
+      couleurSauce: '#b9380a',
+    },
     // Section 2 (bouteille en tranches). ⚠️ VALEURS FICTIVES : le site
     // ne donne pas les pourcentages de cette recette.
     tranches: [

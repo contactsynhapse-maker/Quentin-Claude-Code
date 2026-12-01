@@ -1,127 +1,212 @@
 /* ==================================================================
-   hero.css — SECTION 1 : le hero en calques
+   hero.css — SECTION 1 : BLAZES + la bouteille posée devant
    ================================================================== */
 
-/* La section prend toute la hauteur de l'écran.
-   svh = "small viewport height" : la hauteur visible sur mobile même
-   quand la barre d'adresse du navigateur est affichée (100vh déborde). */
 .hero {
   position: relative;
-  height: 100vh; /* secours pour les vieux navigateurs */
-  height: 100svh;
-  overflow: hidden; /* on coupe ce qui dépasse de l'écran */
-  background: var(--c-nuit);
+  height: 100vh; /* secours vieux navigateurs */
+  height: 100svh; /* hauteur visible réelle sur mobile (barre d'adresse comprise) */
+  min-height: 560px;
+  overflow: hidden;
+
+  /* Position de la LIGNE DE SOL (la ligne de base du mot, où se pose
+     la bouteille), en % de la hauteur de l'écran. */
+  --sol: 66%;
 }
 
 /* ------------------------------------------------------------------
-   LA SCÈNE : un cadre au format des images (16:9 en paysage)
-   qui COUVRE l'écran, comme "object-fit: cover", mais pour tous
-   les calques à la fois.
-   - largeur = la plus grande valeur entre la largeur de l'écran et
-     (hauteur de l'écran × 16/9) → l'écran est toujours rempli ;
-   - aspect-ratio garde la bonne proportion ;
-   - on centre le cadre avec left/top 50% + translate(-50%, -50%).
-   Résultat : tout ce qu'on positionne en % dans la scène tombe
-   TOUJOURS au même endroit de l'image, sur PC comme sur téléphone.
+   LE MOT
+   Taille calculée pour occuper toute la largeur utile :
+   largeur disponible ÷ largeur du mot "BLAZES" pour 1 em de police
+   (2,62 em pour Anton, mesuré). min() empêche le mot de devenir trop
+   haut sur un écran très large et peu haut.
    ------------------------------------------------------------------ */
-.hero__scene {
-  --ratio-l: 16; /* largeur des images */
-  --ratio-h: 9; /* hauteur des images */
+.hero__mot-zone {
+  --largeur-mot: 2.62; /* largeur de "BLAZES" en em (mesurée) */
+  --base: 0.007em; /* distance entre la ligne de base et le bas du bloc (mesurée) */
 
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100vw, 100svh * var(--ratio-l) / var(--ratio-h));
-  aspect-ratio: var(--ratio-l) / var(--ratio-h);
-  transform: translate(-50%, -50%);
-
-  /* "Container query" : les enfants peuvent utiliser l'unité cqi
-     (1cqi = 1 % de la LARGEUR DE LA SCÈNE). Le titre grandit donc
-     exactement comme l'image : les toits recouvrent toujours la
-     même partie des lettres. */
-  container-type: inline-size;
-}
-
-/* Sur un écran en hauteur, on passe au cadrage portrait 9:16
-   (les images portrait sont chargées par <picture> dans le HTML). */
-@media (orientation: portrait) {
-  .hero__scene {
-    --ratio-l: 9;
-    --ratio-h: 16;
-  }
-}
-
-/* ------------------------------------------------------------------
-   LES CALQUES IMAGES : empilés les uns sur les autres
-   ------------------------------------------------------------------ */
-.hero__calque {
-  position: absolute;
-  inset: 0; /* = top/right/bottom/left à 0 : occupe toute la scène */
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* z-index = ordre d'empilement. Plus le nombre est grand, plus
-   l'élément est "devant". */
-.hero__calque--ciel {
-  z-index: 1;
-}
-.hero__calque--ville {
-  z-index: 3;
-}
-
-/* ------------------------------------------------------------------
-   LE TITRE, coincé ENTRE le ciel (1) et la ville (3)
-   ------------------------------------------------------------------ */
-.hero__titre {
-  --titre-taille: 25cqi; /* taille des lettres, relative à la scène */
-  --titre-haut: 31%; /* position verticale du haut des lettres */
-
-  position: absolute;
-  z-index: 2;
   left: 0;
   right: 0;
-  top: var(--titre-haut);
-  margin: 0;
+  /* On cale le BAS du bloc pour que la ligne de base tombe sur --sol */
+  bottom: calc(100% - var(--sol) - var(--base));
+  z-index: 1;
+  font-size: min((100vw - 2 * var(--gouttiere)) / var(--largeur-mot), 52svh);
 
-  font-family: var(--f-titre);
-  font-weight: 400;
-  font-size: var(--titre-taille);
-  line-height: 0.8; /* lignes serrées : la boîte du texte colle aux lettres */
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  text-align: center;
-  color: var(--c-creme);
-
-  /* Léger halo orangé : les lettres semblent éclairées par le couchant */
-  text-shadow: 0 0 0.12em rgb(255 150 80 / 0.35);
-  pointer-events: none;
+  /* Parallaxe : le mot glisse légèrement à l'inverse de la souris
+     (variables mises à jour par JavaScript) */
+  transform: translate3d(calc(var(--souris-x, 0) * -10px), calc(var(--souris-y, 0) * -5px), 0);
 }
 
-@media (orientation: portrait) {
-  .hero__titre {
-    --titre-taille: 32cqi;
-    --titre-haut: 37%;
+.hero__mot {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400; /* Anton n'existe qu'en une graisse, déjà très grasse */
+  font-size: 1em;
+  line-height: 0.86;
+  letter-spacing: -0.005em; /* interlettrage resserré : aspect "affiche" */
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--c-encre);
+  white-space: nowrap;
+}
+
+/* Chaque ligne masque ce qui dépasse SOUS elle : à l'arrivée, les
+   lettres montent depuis ce "trou" (animation d'intro dans main.js).
+   clip-path coupe seulement le bas (les valeurs négatives laissent
+   déborder en haut et sur les côtés). */
+.hero__ligne {
+  display: inline-block;
+  clip-path: inset(-30% -10% 0 -10%);
+}
+.hero__lettres {
+  display: inline-block;
+}
+
+/* Repère invisible posé sur la ligne de base : JavaScript lit sa
+   position pour poser la bouteille exactement sur le mot. */
+.hero__ligne-base {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+}
+
+/* ------------------------------------------------------------------
+   LE REFLET DU MOT (sol brillant)
+   - même texte, superposé exactement au mot ;
+   - retourné verticalement (scaleY(-1)) autour de la ligne de base ;
+   - très pâle (opacité 0,15) et un peu flou ;
+   - mask-image : il s'efface en dégradé en s'éloignant du sol.
+   ------------------------------------------------------------------ */
+.hero__reflet {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform-origin: 50% calc(100% - var(--base));
+  transform: scaleY(-1);
+  opacity: 0.15;
+  filter: blur(2px);
+  /* Le masque est défini AVANT le retournement : le bas (près du sol)
+     reste visible, le haut (qui deviendra le plus éloigné) disparaît. */
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 48%);
+  mask-image: linear-gradient(to top, #000 0%, transparent 48%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ------------------------------------------------------------------
+   TÉLÉPHONE (écran en hauteur) : le mot passe sur deux lignes
+   "BLA / ZES" pour rester énorme. Largeur de "BLA" ≈ 1,36 em.
+   ------------------------------------------------------------------ */
+@media (max-aspect-ratio: 4/5) {
+  .hero {
+    --sol: 64%;
+  }
+  .hero__mot-zone {
+    --largeur-mot: 1.36;
+    --base: 0.037em; /* recalculé pour l'interligne ci-dessous */
+    font-size: min((100vw - 2 * var(--gouttiere)) / var(--largeur-mot), 27svh);
+  }
+  .hero__mot {
+    line-height: 0.92; /* un fin espace entre BLA et ZES */
+  }
+  .hero__ligne {
+    display: block;
+  }
+  .hero__bas {
+    letter-spacing: 0.12em;
+  }
+  .hero__scroll span:first-child {
+    display: none; /* sur petit écran : le trait animé suffit */
   }
 }
 
 /* ------------------------------------------------------------------
-   L'ACCROCHE en bas de l'écran
+   LE CANVAS 3D, par-dessus le mot (fond transparent)
    ------------------------------------------------------------------ */
-.hero__accroche {
+.hero__canvas {
   position: absolute;
-  z-index: 4;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-doux);
+  pointer-events: none;
+}
+.hero.est-pret .hero__canvas {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------
+   LA LIGNE DU BAS : accroche + indicateur de scroll
+   ------------------------------------------------------------------ */
+.hero__bas {
+  position: absolute;
+  z-index: 3;
   left: var(--gouttiere);
   right: var(--gouttiere);
-  bottom: clamp(20px, 5svh, 48px);
-  margin: 0;
-  text-align: center;
-  font-size: clamp(0.8rem, 0.7rem + 0.4vw, 1rem);
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 0 22px;
+  border-top: 1px solid var(--c-trait);
+  font-size: 0.6875rem; /* 11 px */
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgb(255 241 223 / 0.85);
+}
+.hero__accroche {
+  margin: 0;
+}
+
+.hero__scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--c-encre-doux);
+}
+/* Petit trait vertical dans lequel un segment descend en boucle */
+.hero__scroll-trait {
+  position: relative;
+  width: 1px;
+  height: 28px;
+  background: var(--c-trait);
+  overflow: hidden;
+}
+.hero__scroll-trait::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 40%;
+  background: var(--c-encre);
+  animation: descente 2.2s var(--ease-expo) infinite;
+}
+@keyframes descente {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(260%);
+  }
+}
+
+/* ------------------------------------------------------------------
+   ACCESSIBILITÉ : si l'utilisateur a demandé moins d'animations dans
+   les réglages de son téléphone / ordinateur, on les coupe.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .hero__scroll-trait::after {
+    animation: none;
+  }
+  .hero__canvas {
+    transition: none;
+  }
+  .hero__mot-zone {
+    transform: none;
+  }
 }

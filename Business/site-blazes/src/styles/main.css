@@ -1,13 +1,12 @@
 /* ==================================================================
    main.css — point d'entrée des styles
-   On rassemble ici tous les fichiers CSS, dans l'ordre.
    ================================================================== */
 
 /* Polices hébergées SUR NOTRE SITE (paquets "fontsource") plutôt que
-   chargées depuis Google Fonts : plus rapide (pas de serveur tiers)
-   et conforme RGPD (aucune adresse IP envoyée à Google). */
-@import '@fontsource/anton/latin-400.css'; /* titres énormes, très condensés */
-@import '@fontsource-variable/inter/wght.css'; /* textes courants */
+   chargées chez Google Fonts : plus rapide (pas de serveur tiers) et
+   conforme RGPD (aucune adresse IP de visiteur envoyée à Google). */
+@import '@fontsource/anton/latin-400.css'; /* display : BLAZES */
+@import '@fontsource-variable/inter-tight/wght.css'; /* texte courant (graisses 100 à 900) */
 
 @import './base.css';
 @import './hero.css';

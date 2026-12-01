@@ -8,17 +8,17 @@
          tant que le client n'a pas signé. À RETIRER à la mise en ligne. -->
     <meta name="robots" content="noindex, nofollow" />
 
-    <!-- SEO : titre et description lus par Google (textes provisoires) -->
+    <!-- SEO : titre et description lus par Google -->
     <title>Blazes – Sauces piquantes artisanales fabriquées à Toulouse</title>
     <meta
       name="description"
       content="Blazes, sauces piquantes artisanales fruit et piment fabriquées à Toulouse en petites séries. Everything Toulouse, Mango Mood, Hot Kiss, Back to Burn…"
     />
-    <meta name="theme-color" content="#241a45" />
+    <meta name="theme-color" content="#F4F1EC" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Les styles sont liés ICI (et pas importés en JavaScript) :
-         ainsi la page reste stylée même si le JavaScript ne charge pas. -->
+    <!-- Styles liés ici (et pas en JavaScript) : la page reste mise en
+         forme même si le JavaScript ne charge pas. -->
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
 
@@ -27,64 +27,53 @@
     <header class="entete">
       <!-- Placeholder du logo : à remplacer par le SVG officiel -->
       <a class="entete__logo" href="#accueil" aria-label="Blazes, retour à l'accueil">Blazes</a>
-      <a class="entete__cta" href="https://blazeshotsauces.com/collections/all">Boutique</a>
+      <nav class="entete__nav" aria-label="Navigation principale">
+        <a href="#sauces">Les sauces</a>
+        <a href="#coffrets">Coffrets</a>
+        <a href="#animations">Animations</a>
+      </nav>
+      <a class="bouton bouton--accent" href="https://blazeshotsauces.com/collections/all">Boutique</a>
     </header>
 
     <main>
-      <!-- ============ SECTION 1 · HERO EN CALQUES ============
+      <!-- ============ SECTION 1 · HERO ============
            Ordre d'empilement (du fond vers l'avant) :
-             1. le ciel            (.hero__calque--ciel)
-             2. le titre BLAZES    (.hero__titre)
-             3. la ville + Garonne (.hero__calque--ville, ciel transparent)
-           Comme la ville est AU-DESSUS du titre, les toits passent
-           devant les lettres → effet de profondeur. -->
+             0. le reflet du mot (sur le "sol brillant")
+             1. le mot BLAZES (texte HTML)
+             2. le canvas 3D transparent : la bouteille + son reflet
+             3. la ligne du bas
+           La bouteille est donc DEVANT le mot : même principe de
+           profondeur que les calques de la référence A. -->
       <section class="hero" id="accueil" aria-labelledby="hero-titre">
-        <!-- La "scène" : un cadre au format exact des images, qui
-             couvre tout l'écran. Tous les calques sont dedans, donc
-             ils restent parfaitement alignés quelle que soit la taille
-             de l'écran. -->
-        <div class="hero__scene">
-          <!-- CALQUE 1 : le ciel -->
-          <picture>
-            <!-- Sur un écran en hauteur (téléphone), on charge le cadrage portrait -->
-            <source media="(orientation: portrait)" srcset="/src/assets/hero/ciel-portrait.svg" />
-            <img
-              class="hero__calque hero__calque--ciel"
-              src="/src/assets/hero/ciel-paysage.svg"
-              alt=""
-              width="1600"
-              height="900"
-            />
-          </picture>
-
-          <!-- CALQUE 2 : le titre. C'est du VRAI texte (pas une image) :
-               Google le lit, et il reste net à toutes les tailles.
-               La partie "sr-only" est lue par Google et les lecteurs
-               d'écran, mais invisible à l'œil. -->
-          <h1 class="hero__titre" id="hero-titre">
-            Blazes<span class="sr-only"> – sauces piquantes artisanales de Toulouse</span>
+        <div class="hero__mot-zone">
+          <!-- Le mot. Deux <span> pour pouvoir le couper en "BLA / ZES"
+               sur téléphone. Pas d'espace entre eux : Google et les
+               lecteurs d'écran lisent bien "Blazes". -->
+          <h1 class="hero__mot" id="hero-titre">
+            <span class="hero__ligne"><span class="hero__lettres">Bla</span></span><span class="hero__ligne"><span class="hero__lettres">zes</span><span class="hero__ligne-base" aria-hidden="true"></span></span>
+            <span class="sr-only"> – sauces piquantes artisanales de Toulouse</span>
           </h1>
-
-          <!-- CALQUE 3 : la ville et la Garonne (ciel transparent) -->
-          <picture>
-            <source media="(orientation: portrait)" srcset="/src/assets/hero/ville-portrait.svg" />
-            <img
-              class="hero__calque hero__calque--ville"
-              src="/src/assets/hero/ville-paysage.svg"
-              alt="Les toits de briques de Toulouse et la Garonne au coucher du soleil"
-              width="1600"
-              height="900"
-              fetchpriority="high"
-            />
-          </picture>
+          <!-- Le reflet : une copie décorative (aria-hidden = ignorée par
+               les lecteurs d'écran), retournée sous la ligne de base. -->
+          <div class="hero__mot hero__reflet" aria-hidden="true">
+            <span class="hero__ligne">Bla</span><span class="hero__ligne">zes</span>
+          </div>
         </div>
 
-        <!-- Accroche, hors de la scène pour rester lisible sur tous les écrans -->
-        <p class="hero__accroche">
-          Sauces piquantes artisanales<span class="ordi-seulement" aria-hidden="true"> · </span><br class="mobile-seulement" />
-          Fabriquées à Toulouse
-        </p>
+        <!-- La scène 3D (remplie par JavaScript). aria-hidden : purement visuel. -->
+        <canvas class="hero__canvas" aria-hidden="true"></canvas>
+
+        <div class="hero__bas">
+          <p class="hero__accroche">Sauces piquantes artisanales — Toulouse</p>
+          <a class="hero__scroll" href="#sauces">
+            <span>Scroll</span>
+            <span class="hero__scroll-trait" aria-hidden="true"></span>
+          </a>
+        </div>
       </section>
+
+      <!-- Ancre provisoire pour les liens (les sections arrivent aux étapes suivantes) -->
+      <div id="sauces"></div>
     </main>
 
     <script type="module" src="/src/main.js"></script>
