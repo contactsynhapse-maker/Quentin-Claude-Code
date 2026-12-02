@@ -12,7 +12,7 @@
     "assets": "node scripts/preparer-assets.mjs",
     "rendus": "node scripts/rendre-bouteilles.mjs",
     "fruits": "node scripts/detourer-fruits.mjs",
-    "maj": "git pull && npm install --no-audit --no-fund && vite --host"
+    "maj": "pkill -f \"site-blazes/node_modules/.bin/[v]ite\"; sleep 1; git pull && npm install --no-audit --no-fund && vite --host"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

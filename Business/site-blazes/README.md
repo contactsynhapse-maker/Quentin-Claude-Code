@@ -29,7 +29,7 @@ Arrête d'abord le serveur (**Ctrl + C** dans le terminal), puis :
 npm run maj
 ```
 
-Cette commande fait tout : `git pull` (récupère la version), `npm install` (nouveaux outils
+Cette commande fait tout : elle arrête un éventuel ancien serveur, puis `git pull` (récupère la version), `npm install` (nouveaux outils
 éventuels) et relance le site, visible aussi sur le téléphone (adresse « Network »).
 
 ## Où modifier quoi
