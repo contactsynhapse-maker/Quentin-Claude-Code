@@ -14,7 +14,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { sauces } from './config/sauces.js';
 import { initialiserScroll } from './core/scroll.js';
 import { creerTransitionHero } from './hero/transition.js';
-import { initialiserDecouverte } from './sections/decouverte.js';
+import { initialiserIntro } from './sections/intro.js';
+import { initialiserTitreGamme } from './sections/titreGamme.js';
+import { initialiserPageSauce } from './sections/pageSauce.js';
 import { initialiserGrille } from './sections/grille.js';
 import { initialiserCoffret } from './sections/coffret.js';
 import { initialiserPerso } from './sections/perso.js';
@@ -61,10 +63,12 @@ async function demarrer3D() {
 
 /* ---------- 2. Scroll et sections, de haut en bas ---------- */
 intro();
-initialiserScroll();
+const lenis = initialiserScroll();
 if (!animationsReduites) creerTransitionHero(hero);
-initialiserDecouverte({ animationsReduites, webgl });
-initialiserGrille({ animationsReduites });
+initialiserIntro({ animationsReduites, webgl });
+initialiserTitreGamme({ animationsReduites });
+const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis });
+initialiserGrille({ animationsReduites, webgl, pageSauce });
 initialiserCoffret({ animationsReduites });
 initialiserPerso({ animationsReduites, webgl });
 initialiserInteractions({ animationsReduites });

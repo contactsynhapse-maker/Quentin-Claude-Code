@@ -76,78 +76,49 @@
       </section>
 
       <!-- ============ SECTION 2 · L'ORIGINALE ============
-           (Plus tard : la bouteille s'ouvrira en 3 tranches ici.) -->
+           La bouteille Everything Toulouse réapparaît en 3D, au centre,
+           avec ses fruits (pêche, abricot, piment) qui éclatent autour. -->
       <section class="intro" id="sauces" aria-labelledby="intro-titre">
-        <p class="surtitre revele">Everything Toulouse · l'originale</p>
-        <h2 class="intro__titre revele" id="intro-titre">Pêche, abricot,<br />piment.</h2>
-        <div class="intro__colonne">
-          <p class="intro__texte revele">
-            La première recette Blazes, la summer vibes. La fraîcheur fruitée de la pêche et de l'abricot,
-            une acidité parfaitement dosée, et un piment antillais qui arrive en douceur.
-          </p>
-          <p class="intro__texte intro__texte--doux revele">
-            Toutes nos sauces sont préparées à la main, en petites séries, à Toulouse.
-          </p>
-          <a class="lien-fleche revele" href="#gamme">Découvrir les 12 sauces <span aria-hidden="true">↓</span></a>
+        <div class="intro__ingredients decouverte__ingredients decouverte__ingredients--arriere" aria-hidden="true"></div>
+        <canvas class="intro__canvas" aria-hidden="true"></canvas>
+        <div class="intro__ingredients decouverte__ingredients decouverte__ingredients--avant" aria-hidden="true"></div>
+        <div class="intro__contenu">
+          <div class="intro__gauche">
+            <p class="surtitre revele">Everything Toulouse · l'originale</p>
+            <h2 class="intro__titre revele" id="intro-titre">Pêche,<br />abricot,<br />piment.</h2>
+          </div>
+          <div class="intro__colonne">
+            <p class="intro__texte revele">
+              La première recette Blazes, la summer vibes. La fraîcheur fruitée de la pêche et de l'abricot,
+              une acidité parfaitement dosée, et un piment antillais qui arrive en douceur.
+            </p>
+            <div class="fiche__achat revele">
+              <span class="fiche__prix">9,90 €</span>
+              <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/everything-toulouse">Ajouter au panier</a>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- ============ SECTION 3 · LA DÉCOUVERTE DE LA GAMME ============
-           Section épinglée : le scroll fait défiler les sauces une par
-           une, de la plus douce à la plus forte (règle 70 % mouvement /
-           30 % pause). Les fiches sont du vrai HTML (générées depuis
-           sauces.js par vite.config.js). -->
-      <section class="decouverte" id="gamme" aria-labelledby="decouverte-titre">
-        <div class="decouverte__ecran">
-          <div class="decouverte__ingredients decouverte__ingredients--arriere" aria-hidden="true"></div>
-          <canvas class="decouverte__canvas" aria-hidden="true"></canvas>
-          <div class="decouverte__ingredients decouverte__ingredients--avant" aria-hidden="true"></div>
-
-          <div class="decouverte__entete">
-            <h2 class="surtitre" id="decouverte-titre">La gamme<span class="ordi-seulement"> · de la plus douce à la plus forte</span></h2>
-            <p class="decouverte__compteur" aria-hidden="true"><span class="decouverte__numero">01</span> / 12</p>
-          </div>
-
-          <div class="decouverte__fiches"><!--FICHES-->
-          </div>
-
-          <div class="jauge" aria-hidden="true">
-            <span class="jauge__libelle">Piquant</span>
-            <span class="jauge__rail"><span class="jauge__niveau"></span></span>
-            <span class="jauge__valeur">1</span>
-          </div>
-          <a class="decouverte__passer" href="#toute-la-gamme">Passer <span aria-hidden="true">↓</span></a>
-        </div>
+      <!-- ============ SECTION 3 · LA GAMME : le grand titre ============
+           Au scroll, un piment tombe et écrase le mot "forte". -->
+      <section class="titre-gamme" id="gamme" aria-labelledby="titre-gamme">
+        <p class="surtitre">La gamme · 12 sauces</p>
+        <h2 class="titre-gamme__texte" id="titre-gamme">
+          <span class="titre-gamme__ligne">De la plus douce</span>
+          <span class="titre-gamme__ligne">à la plus <span class="titre-gamme__forte">forte<span class="titre-gamme__point">.</span></span></span>
+        </h2>
+        <img class="titre-gamme__piment" src="/src/assets/ingredients/figue-1.webp" alt="" aria-hidden="true" />
+        <div class="titre-gamme__eclats" aria-hidden="true"></div>
       </section>
 
       <!-- ============ SECTION 4 · TOUTE LA GAMME (vue d'ensemble) ============ -->
       <section class="grille" id="toute-la-gamme" aria-labelledby="grille-titre">
-        <div class="grille__entete">
-          <p class="surtitre revele">Vue d'ensemble</p>
-          <h2 class="grille__titre revele" id="grille-titre">Toute la gamme</h2>
-          <p class="grille__texte revele">12 sauces, 100 ml, 9,90 €. Clique sur une bouteille pour la découvrir.</p>
-        </div>
+        <h2 class="sr-only" id="grille-titre">Toute la gamme</h2>
+        <p class="grille__texte">12 sauces · 100 ml · 9,90 € — clique sur une bouteille pour la découvrir.</p>
         <ul class="grille__liste"><!--CARTES-->
         </ul>
       </section>
-
-      <!-- Fiche détaillée (fenêtre) ouverte au clic sur une bouteille -->
-      <dialog class="detail" aria-labelledby="detail-nom">
-        <button class="detail__fermer" type="button" aria-label="Fermer">×</button>
-        <div class="detail__visuel"><img alt="" width="600" height="1100" /></div>
-        <div class="detail__infos">
-          <p class="fiche__saveur detail__saveur"></p>
-          <h3 class="detail__nom" id="detail-nom"></h3>
-          <p class="fiche__phrase detail__phrase"></p>
-          <p class="detail__description"></p>
-          <p class="detail__ingredients"></p>
-          <div class="detail__piquant"></div>
-          <div class="fiche__achat">
-            <span class="fiche__prix detail__prix"></span>
-            <a class="bouton bouton--accent detail__lien" href="#">Ajouter au panier</a>
-          </div>
-        </div>
-      </dialog>
 
       <!-- ============ SECTION 5 · LE COFFRET (nouveauté) ============ -->
       <section class="coffret" id="coffret" aria-labelledby="coffret-titre">
@@ -196,11 +167,16 @@
           <form class="perso__formulaire" onsubmit="return false">
             <label class="champ">
               <span class="champ__libelle">Ton nom</span>
-              <input name="nom" type="text" maxlength="18" placeholder="Ton nom" autocomplete="off" />
+              <input name="nom" type="text" maxlength="18" placeholder="Léa & Tom" autocomplete="off" />
             </label>
             <label class="champ">
               <span class="champ__libelle">Ton texte sur mesure</span>
-              <input name="texte" type="text" maxlength="60" placeholder="Pour les 30 ans de Léa !" autocomplete="off" />
+              <input name="texte" type="text" maxlength="60" placeholder="Pour notre mariage !" autocomplete="off" />
+            </label>
+            <label class="champ champ--photo">
+              <span class="champ__libelle">Ta photo</span>
+              <span class="bouton bouton--contour">Ajouter ta photo</span>
+              <input name="photo" type="file" accept="image/*" class="sr-only" />
             </label>
             <fieldset class="choix">
               <legend class="champ__libelle">Intensité</legend>
@@ -218,6 +194,34 @@
         </div>
       </section>
     </main>
+
+    <!-- ============ LA PAGE D'UNE SAUCE (s'ouvre au clic dans la grille) ============
+         Plein écran : la bouteille en 3D, ses ingrédients qui éclatent
+         autour, la fiche, et des flèches pour passer à la sauce voisine.
+         Les fiches sont du vrai HTML (générées depuis sauces.js). -->
+    <div class="page-sauce" role="dialog" aria-modal="true" aria-label="Fiche de la sauce" hidden>
+      <div class="decouverte__ecran page-sauce__ecran">
+        <div class="decouverte__ingredients decouverte__ingredients--arriere" aria-hidden="true"></div>
+        <canvas class="page-sauce__canvas" aria-hidden="true"></canvas>
+        <div class="decouverte__ingredients decouverte__ingredients--avant" aria-hidden="true"></div>
+        <div class="decouverte__entete">
+          <p class="surtitre">La gamme</p>
+          <p class="decouverte__compteur" aria-live="polite"><span class="decouverte__numero">01</span> / 12</p>
+        </div>
+        <div class="decouverte__fiches"><!--FICHES-->
+        </div>
+        <div class="jauge" aria-hidden="true">
+          <span class="jauge__libelle">Piquant</span>
+          <span class="jauge__rail"><span class="jauge__niveau"></span></span>
+          <span class="jauge__valeur">1</span>
+        </div>
+        <div class="page-sauce__nav">
+          <button class="page-sauce__fleche" type="button" data-sens="-1" aria-label="Sauce précédente">←</button>
+          <button class="page-sauce__fleche" type="button" data-sens="1" aria-label="Sauce suivante">→</button>
+        </div>
+        <button class="page-sauce__fermer" type="button" aria-label="Fermer la fiche">×</button>
+      </div>
+    </div>
 
     <!-- ============ PIED DE PAGE · CONTACT ============ -->
     <footer class="pied" id="contact">

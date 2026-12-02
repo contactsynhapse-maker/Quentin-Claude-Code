@@ -8,9 +8,12 @@
  *   - le nom est sur la face avant (bandeau orange) → face avant ;
  *   - le texte sur mesure est sur le panneau gauche → quart de tour.
  *
+ * La face avant porte une PHOTO (comme sur leur boutique) : une photo
+ * d'exemple au départ, remplaçable par celle du visiteur.
+ *
  * Quand la section apparaît, une petite démo écrit toute seule un
- * exemple ("Léa"…), pour montrer qu'on peut écrire. Elle s'arrête dès
- * que le visiteur touche au formulaire.
+ * exemple ("Léa & Tom"…), pour montrer qu'on peut écrire. Elle
+ * s'arrête dès que le visiteur touche au formulaire.
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
@@ -34,9 +37,11 @@ export function initialiserPerso({ animationsReduites, webgl }) {
     champSaveurs.append(l);
   });
 
+  // Photo choisie par le visiteur (sinon : la photo d'exemple)
+  let photo = personnalisee.photoExemple;
   const lire = () => {
     const s = personnalisee.saveurs[Number(form.saveur.value)];
-    return { nom: form.nom.value.trim(), texte: form.texte.value.trim(), ingredients: s.ingredients, couleur: s.couleur };
+    return { nom: form.nom.value.trim(), texte: form.texte.value.trim(), ingredients: s.ingredients, couleur: s.couleur, photo };
   };
 
   // Apparition de la bouteille : elle glisse depuis la droite
@@ -90,6 +95,15 @@ export function initialiserPerso({ animationsReduites, webgl }) {
         }, 80);
       }
       form.addEventListener('input', mettreAJour);
+      // La photo : lue directement dans le navigateur (rien n'est envoyé
+      // sur internet) grâce à une "adresse locale" (URL.createObjectURL)
+      form.photo.addEventListener('change', () => {
+        const fichier = form.photo.files[0];
+        if (!fichier) return;
+        photo = URL.createObjectURL(fichier);
+        angleVise = ANGLE_FACE;
+        mettreAJour();
+      });
       form.nom.addEventListener('focus', () => (angleVise = ANGLE_FACE));
       form.texte.addEventListener('focus', () => (angleVise = ANGLE_TEXTE));
       champSaveurs.addEventListener('change', () => (angleVise = ANGLE_FACE));
@@ -115,12 +129,12 @@ export function initialiserPerso({ animationsReduites, webgl }) {
           if (demoArretee || form.nom.value || form.texte.value) return;
           await new Promise((ok) => setTimeout(ok, 600));
           angleVise = ANGLE_FACE;
-          await taper(form.nom, 'Léa');
+          await taper(form.nom, 'Léa & Tom');
           await new Promise((ok) => setTimeout(ok, 700));
           if (demoArretee) return;
           angleVise = ANGLE_TEXTE;
           await new Promise((ok) => setTimeout(ok, 500));
-          await taper(form.texte, 'Pour les 30 ans de Léa !');
+          await taper(form.texte, 'Pour notre mariage !');
           await new Promise((ok) => setTimeout(ok, 1600));
           if (!demoArretee) angleVise = ANGLE_FACE;
         },

@@ -1,68 +1,129 @@
 /**
  * grille.js — SECTION 4 : toute la gamme d'un coup d'œil
  * ------------------------------------------------------------------
- * Au clic sur une bouteille :
- *   1. elle "s'avance" vers nous (agrandissement franc avec un léger
- *      rebond : ease "back.out") — l'effet "clac" ;
- *   2. une fenêtre s'ouvre avec la fiche complète de la sauce.
- * (Pas de changement de photo au survol, comme sur le site actuel :
- * la bouteille reste toujours visible et lisible.)
+ * SURVOL (ordinateur) : la bouteille s'avance vers nous et pivote, en
+ * vraie 3D, sans sortir de son cadre.
+ *   Technique : les cartes affichent des IMAGES (légères). Un seul
+ *   canvas 3D, partagé, vient se poser exactement sur la carte survolée,
+ *   avec la même bouteille cadrée au pixel près : on remplace l'image
+ *   par la 3D en fondu (invisible à l'œil), puis la bouteille s'anime.
+ *   Une seule scène 3D pour 12 cartes = fluide.
  *
- * La fenêtre est un <dialog> natif : la touche Échap la ferme, le
- * focus clavier y reste piégé tant qu'elle est ouverte (accessibilité).
+ * CLIC : ouvre la page de la sauce (pageSauce.js).
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
-import { parId } from '../config/sauces.js';
+import { sauces } from '../config/sauces.js';
 
-const prix = (p) => p.toFixed(2).replace('.', ',') + ' €';
+const RATIO_IMAGE = 600 / 1100; // proportions des images des bouteilles
+const REPOS = -0.32; // angle des images (trois-quarts face)
 
-export function initialiserGrille({ animationsReduites }) {
-  const dialog = document.querySelector('.detail');
-  const $ = (sel) => dialog.querySelector(sel);
-  let carteActive = null;
+export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
+  const boutons = [...document.querySelectorAll('.carte__bouton')];
 
-  function remplir(s) {
-    $('.detail__visuel img').src = `/bouteilles/${s.id}.webp`;
-    $('.detail__visuel img').alt = `Bouteille ${s.nom}`;
-    $('.detail__saveur').textContent = `${s.saveur} · ${s.piment}`;
-    $('.detail__nom').textContent = s.nom;
-    $('.detail__phrase').textContent = s.phrase;
-    $('.detail__description').textContent = s.description;
-    $('.detail__ingredients').textContent = `Ingrédients : ${s.ingredients}`;
-    $('.detail__piquant').innerHTML = document.querySelector(`.carte__bouton[data-id="${s.id}"] .piquant`).outerHTML;
-    $('.detail__prix').textContent = prix(s.prix);
-    $('.detail__lien').href = s.url;
-    dialog.style.setProperty('--bandeau', s.couleurBandeau);
+  // Clic : la page de la sauce s'ouvre depuis la bouteille cliquée
+  boutons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const i = sauces.findIndex((s) => s.id === b.dataset.id);
+      pageSauce.ouvrir(i, b.querySelector('.carte__visuel'));
+    })
+  );
+  // On prépare la 3D de la page quand la grille approche (ouverture instantanée)
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    pageSauce.preparer3D();
+  }, { rootMargin: '50% 0px' });
+  io.observe(document.querySelector('.grille'));
+
+  if (!webgl || animationsReduites || !matchMedia('(pointer: fine)').matches) return;
+
+  /* ---------- Survol en 3D ---------- */
+  const canvas = document.createElement('canvas');
+  canvas.className = 'survol3d';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+
+  const cadre = { x: 0.5, sol: 0.86, hauteur: 0.8 };
+  const etat = { h: 0 }; // 0 = au repos (comme l'image), 1 = avancée
+  let vitrine = null;
+  let carte = null; // la carte survolée
+  let jeton = 0; // pour ignorer un survol devenu obsolète
+  let temps = 0;
+
+  // Calque le canvas sur le cadre de la carte, et la bouteille 3D sur
+  // l'image (même centre, même sol, même taille).
+  function caler() {
+    const visuel = carte.querySelector('.carte__visuel');
+    const img = visuel.querySelector('img');
+    const V = visuel.getBoundingClientRect();
+    const B = img.getBoundingClientRect();
+    // Zone réellement occupée par l'image ("object-fit: contain", position 50 % 18 %)
+    let w = B.width, h = B.width / RATIO_IMAGE;
+    if (h > B.height) { h = B.height; w = h * RATIO_IMAGE; }
+    const left = B.left + (B.width - w) / 2;
+    const top = B.top + (B.height - h) * 0.18;
+    Object.assign(canvas.style, { left: `${V.left}px`, top: `${V.top}px`, width: `${V.width}px`, height: `${V.height}px` });
+    cadre.x = (left + w / 2 - V.left) / V.width;
+    cadre.sol = (top + 0.86 * h - V.top) / V.height;
+    cadre.hauteur = (0.8 * h) / V.height;
   }
 
-  document.querySelectorAll('.carte__bouton').forEach((bouton) => {
-    bouton.addEventListener('click', () => {
-      const s = parId(bouton.dataset.id);
-      const img = bouton.querySelector('img');
-      remplir(s);
-      carteActive = img;
-      if (animationsReduites) return dialog.showModal();
-      // 1. La bouteille s'avance vers nous… "clac"
-      gsap
-        .timeline()
-        .to(img, { scale: 1.16, y: -18, duration: 0.32, ease: 'back.out(3)' })
-        .add(() => {
-          dialog.showModal();
-          // 2. …et se retrouve en grand dans la fenêtre
-          gsap.fromTo('.detail__visuel img', { scale: 0.72, y: 40, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.7, ease: 'back.out(1.6)' });
-          gsap.fromTo('.detail__infos > *', { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.05, ease: 'power3.out', delay: 0.1 });
-        }, '-=0.05');
+  async function entrer(b) {
+    const mon = ++jeton;
+    carte = b;
+    if (!vitrine) {
+      const { creerVitrine } = await import('../three/vitrine3d.js');
+      vitrine = await creerVitrine(canvas, { sauces: [sauces[0]], cadrage: () => cadre });
+      const bouteille = vitrine.postes[0].bouteille;
+      vitrine.avantRendu = (dt) => {
+        temps += dt;
+        if (carte) caler(); // suit la carte si la page défile
+        bouteille.scale.setScalar(1 + 0.09 * etat.h); // s'avance vers nous (sans sortir du cadre)
+        bouteille.rotation.y = REPOS + etat.h * (0.45 + Math.sin(temps * 1.4) * 0.12); // pivote un peu
+      };
+    }
+    if (mon !== jeton) return;
+    const s = sauces.find((x) => x.id === b.dataset.id);
+    const poste = vitrine.postes[0];
+    if (poste.bouteille.userData.sauce?.id !== s.id) {
+      await poste.bouteille.userData.changerSauce(s);
+      poste.refaireReflet();
+    }
+    if (mon !== jeton) return;
+    caler();
+    canvas.style.display = 'block';
+    vitrine.cadrer();
+    vitrine.demarrer();
+    const img = b.querySelector('.carte__visuel img');
+    // Fondu image → 3D (une image plus tard, pour que la 3D soit dessinée)
+    requestAnimationFrame(() => {
+      if (mon !== jeton) return;
+      gsap.to(img, { opacity: 0, duration: 0.15 });
+      gsap.to(canvas, { opacity: 1, duration: 0.15 });
+      gsap.to(etat, { h: 1, duration: 0.8, ease: 'power3.out' });
     });
-  });
-
-  function fermer() {
-    dialog.close();
   }
-  $('.detail__fermer').addEventListener('click', fermer);
-  // Clic sur le fond grisé (en dehors de la fiche) = fermer
-  dialog.addEventListener('click', (e) => e.target === dialog && fermer());
-  dialog.addEventListener('close', () => {
-    if (carteActive) gsap.to(carteActive, { scale: 1, y: 0, duration: 0.6, ease: 'power3.out' });
+
+  function sortir(b) {
+    const mon = ++jeton;
+    const img = b.querySelector('.carte__visuel img');
+    gsap.to(etat, {
+      h: 0,
+      duration: 0.45,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        if (mon !== jeton) return;
+        gsap.set(img, { opacity: 1 });
+        gsap.set(canvas, { opacity: 0 });
+        canvas.style.display = 'none';
+        carte = null;
+      },
+    });
+  }
+
+  boutons.forEach((b) => {
+    b.addEventListener('pointerenter', () => entrer(b));
+    b.addEventListener('pointerleave', () => sortir(b));
   });
 }

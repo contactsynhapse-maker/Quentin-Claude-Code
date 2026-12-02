@@ -131,49 +131,121 @@
 }
 
 /* ==================================================================
-   SECTION 2 · L'ORIGINALE
+   SECTION 2 · L'ORIGINALE (la bouteille 3D au centre)
    ================================================================== */
 .intro {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  column-gap: 24px;
-  align-items: end;
-  padding: clamp(120px, 20vh, 220px) var(--gouttiere);
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
 }
+.intro__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.intro__contenu {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: end;
+  min-height: 100svh;
+  padding: clamp(96px, 14vh, 140px) var(--gouttiere) clamp(64px, 10vh, 110px);
+}
+.intro__gauche {
+  align-self: center;
+}
+/* Le surtitre est assez haut pour que l'accent du Ê ne le touche pas */
 .intro .surtitre {
-  grid-column: 1 / -1;
+  margin-bottom: 40px;
 }
 .intro__titre {
-  grid-column: 1 / span 8;
   margin: 0;
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: clamp(3.5rem, 11vw, 10.5rem);
-  line-height: 0.9;
+  font-size: clamp(3.5rem, 9.5vw, 9.5rem);
+  line-height: 0.92;
   text-transform: uppercase;
 }
 .intro__colonne {
-  grid-column: 9 / -1;
+  grid-column: 3;
+  max-width: 34ch;
+  justify-self: end;
   padding-bottom: 12px;
 }
 .intro__texte {
-  margin: 0 0 20px;
+  margin: 0 0 28px;
   font-size: 1.0625rem;
   line-height: 1.6;
 }
-.intro__texte--doux {
-  color: var(--c-encre-doux);
-  margin-bottom: 36px;
+@media (max-aspect-ratio: 4/5) {
+  .intro__contenu {
+    grid-template-columns: 1fr;
+    align-items: start;
+    padding-top: 110px;
+  }
+  .intro__gauche {
+    align-self: start;
+  }
+  .intro__colonne {
+    grid-column: 1;
+    justify-self: start;
+    margin-top: auto;
+  }
 }
-@media (max-width: 860px) {
-  .intro__titre,
-  .intro__colonne {
-    grid-column: 1 / -1;
-  }
-  .intro__colonne {
-    margin-top: 40px;
-    max-width: 46ch;
-  }
+
+/* ==================================================================
+   SECTION 3 · LE GRAND TITRE DE LA GAMME (le piment qui écrase "forte")
+   ================================================================== */
+.titre-gamme {
+  position: relative;
+  padding: clamp(110px, 16vh, 180px) var(--gouttiere) clamp(40px, 6vh, 70px);
+  overflow: visible;
+}
+.titre-gamme__texte {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 10.5vw, 11rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.titre-gamme__ligne {
+  display: block;
+  overflow: hidden; /* les lignes "montent" depuis ce cache */
+  padding-top: 0.06em;
+}
+.titre-gamme__forte {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  transition: color 0.15s;
+}
+.titre-gamme__forte.est-ecrase {
+  color: var(--c-accent);
+}
+.titre-gamme__piment {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 24px 22px rgb(60 10 0 / 0.28));
+}
+.titre-gamme__eclats {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+}
+.titre-gamme__eclats i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: var(--c-accent);
 }
 
 /* ==================================================================
@@ -496,7 +568,20 @@
    SECTION 4 · TOUTE LA GAMME
    ================================================================== */
 .grille {
-  padding: clamp(120px, 18vh, 200px) var(--gouttiere);
+  padding: 0 var(--gouttiere) clamp(120px, 18vh, 200px);
+}
+.grille > .grille__texte {
+  max-width: none;
+  margin: 0 0 56px;
+  text-align: left;
+}
+/* Le canvas 3D partagé, posé sur la carte survolée */
+.survol3d {
+  position: fixed;
+  z-index: 5;
+  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 .grille__entete {
   display: grid;
@@ -689,6 +774,101 @@
 }
 
 /* ==================================================================
+   LA PAGE D'UNE SAUCE (plein écran, au clic dans la grille)
+   ================================================================== */
+.page-sauce {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.page-sauce[hidden] {
+  display: none;
+}
+.page-sauce .decouverte__ecran {
+  height: 100%;
+}
+.page-sauce__canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* L'en-tête du site disparaît sous la page de la sauce */
+.page-sauce-ouverte .entete,
+.page-sauce-ouverte .retour-haut {
+  opacity: 0;
+  pointer-events: none;
+}
+.page-sauce .decouverte__entete {
+  top: 32px;
+}
+.page-sauce__fermer {
+  position: absolute;
+  z-index: 6;
+  top: 24px;
+  left: 50%;
+  translate: -50% 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.page-sauce__nav {
+  position: absolute;
+  z-index: 6;
+  left: var(--gouttiere);
+  bottom: 32px;
+  display: flex;
+  gap: 10px;
+}
+.page-sauce__fleche {
+  width: 52px;
+  height: 52px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.3s, background-color 0.3s;
+}
+.page-sauce__fleche:hover,
+.page-sauce__fermer:hover {
+  opacity: 1;
+}
+@media (max-aspect-ratio: 4/5) {
+  .page-sauce .decouverte__entete {
+    top: 30px;
+    right: calc(var(--gouttiere) + 64px); /* place pour le bouton fermer */
+  }
+  .page-sauce__fermer {
+    left: auto;
+    right: var(--gouttiere);
+    translate: none;
+    top: 18px;
+  }
+  .page-sauce__nav {
+    left: auto;
+    right: var(--gouttiere);
+    bottom: auto;
+    top: 82px;
+  }
+  .page-sauce__fleche {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* ==================================================================
    SECTION 5 · LE COFFRET
    ================================================================== */
 .coffret {
@@ -785,6 +965,10 @@
   display: grid;
   justify-items: center;
   gap: 18px;
+  perspective: 1200px; /* profondeur pour les rotations 3D de la boîte */
+}
+.boite {
+  will-change: transform;
 }
 .boite {
   position: relative;
@@ -959,6 +1143,20 @@
 }
 .champ input:focus {
   border-bottom-color: var(--c-accent);
+}
+.champ--photo {
+  justify-items: start;
+  cursor: pointer;
+}
+.bouton--contour {
+  border: 1px solid var(--c-encre);
+  color: var(--c-encre);
+  transition: background-color 0.3s, color 0.3s;
+}
+.champ--photo:hover .bouton--contour,
+.champ--photo:focus-within .bouton--contour {
+  background: var(--c-encre);
+  color: var(--c-fond);
 }
 .choix {
   display: flex;

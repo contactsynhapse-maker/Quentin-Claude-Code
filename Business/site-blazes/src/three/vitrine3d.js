@@ -105,8 +105,12 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
     rendre() {
       for (const p of postes) {
         p.ombre.position.x = p.bouteille.position.x;
+        p.ombre.scale.setScalar(p.bouteille.scale.x);
+        // l'ombre pâlit si la bouteille s'élève… ou n'est pas encore sortie du sol
+        p.ombre.material.opacity = Math.max(0, 1 - Math.abs(p.bouteille.position.y) * 0.3);
         p.ombre.visible = p.bouteille.visible;
-        p.reflet.visible = p.bouteille.visible;
+        // pas de reflet tant que la bouteille est sous le sol (elle surgit) : il apparaîtrait au-dessus
+        p.reflet.visible = p.bouteille.visible && p.bouteille.position.y > -0.2;
         p.reflet.userData.suivre();
       }
       renderer.render(scene, camera);

@@ -165,21 +165,37 @@ if (existsSync(ET_IA)) await sharp(ET_IA).resize(512, 1024).webp({ quality: 88 }
 await sharp(SRC + 'logo.webp').resize({ width: 640 }).webp({ quality: 92, alphaQuality: 100 }).toFile(OUT_MARQUE + 'logo-blazes.webp');
 await sharp(SRC + 'etiquette-perso.webp').webp({ quality: 90 }).toFile(OUT_ETIQ + 'etiquette-perso.webp');
 await sharp(SRC + 'coffret-face.webp').resize({ width: 900 }).webp({ quality: 84 }).toFile(OUT_MARQUE + 'coffret-face.webp');
+// Photo d'exemple pour l'étiquette personnalisée (le couple de leur site)
+await sharp(SRC + 'perso-photo-bouteille.webp').extract({ left: 510, top: 838, width: 175, height: 150 }).resize(350, 300).webp({ quality: 86 }).toFile(OUT_ETIQ + 'photo-perso-exemple.webp');
 console.log('✔ logo + étiquette personnalisable');
 
 /* ---------- 3. Ingrédients détourés → éléments séparés ---------- */
-async function decouperElements(fichier, prefixe, nbMax) {
-  // Les photos ont un fond clair (pas toujours transparent) : on garde
-  // les pixels COLORÉS (fraise, basilic, piment, oignon rouge…) et on
-  // efface le fond et les ombres grises (peu saturées).
+// Teinte (0-360°), saturation et luminosité (0-1) d'un pixel
+function tsl(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return [h, max ? d / max : 0, max / 255];
+}
+// Par défaut (fond clair) : on garde les pixels colorés ou sombres
+const COLORE = (h, s, v) => s > 0.28 || v < 0.35;
+
+async function decouperElements(fichier, prefixe, nbMax, garder = COLORE, aireMin = 2500) {
+  // On garde les pixels qui correspondent au filtre `garder` (par
+  // couleur : le rouge des poivrons, le violet des figues…) et on efface
+  // le fond. Les "trous" à l'intérieur d'un fruit (noyau, chair claire)
+  // sont rebouchés.
   const { data, info } = await sharp(fichier).flatten({ background: '#ffffff' }).raw().toBuffer({ resolveWithObject: true });
   const { width: L, height: H } = info;
   const masque = new Uint8Array(L * H);
   for (let i = 0; i < L * H; i++) {
     const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const sat = max ? (max - min) / max : 0;
-    masque[i] = sat > 0.28 || max < 90 ? 1 : 0;
+    masque[i] = garder(...tsl(r, g, b)) ? 1 : 0;
   }
   const vu = new Int32Array(L * H); // numéro de la tache de chaque pixel (0 = aucune)
   const elements = [];
@@ -204,8 +220,25 @@ async function decouperElements(fichier, prefixe, nbMax) {
     }
     elements.push({ id, x0, y0, x1, y1, aire });
   }
-  const gardes = elements.filter((e) => e.aire > 2500).sort((a, b) => b.aire - a.aire).slice(0, nbMax);
+  const gardes = elements.filter((e) => e.aire > aireMin).sort((a, b) => b.aire - a.aire).slice(0, nbMax);
   for (const [n, e] of gardes.entries()) {
+    // Rebouchage des trous : on part des bords du cadre et on "inonde"
+    // tout ce qui n'est pas le fruit ; ce qui reste au sec est un trou.
+    const l = e.x1 - e.x0 + 1, h = e.y1 - e.y0 + 1;
+    const dehors = new Uint8Array(l * h);
+    const pile = [];
+    const dedans = (x, y) => vu[(e.y0 + y) * L + e.x0 + x] === e.id;
+    for (let x = 0; x < l; x++) for (const y of [0, h - 1]) if (!dedans(x, y)) { dehors[y * l + x] = 1; pile.push(y * l + x); }
+    for (let y = 0; y < h; y++) for (const x of [0, l - 1]) if (!dedans(x, y) && !dehors[y * l + x]) { dehors[y * l + x] = 1; pile.push(y * l + x); }
+    while (pile.length) {
+      const q = pile.pop(), x = q % l, y = (q / l) | 0;
+      for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+        if (nx < 0 || ny < 0 || nx >= l || ny >= h) continue;
+        const k = ny * l + nx;
+        if (!dehors[k] && !dedans(nx, ny)) { dehors[k] = 1; pile.push(k); }
+      }
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) if (!dehors[y * l + x]) vu[(e.y0 + y) * L + e.x0 + x] = e.id;
     // Image RGBA : seuls les pixels de CETTE tache sont opaques (pas les
     // morceaux des voisines qui dépassent dans le cadre)
     const rgba = Buffer.alloc(L * H * 4);
@@ -226,5 +259,22 @@ async function decouperElements(fichier, prefixe, nbMax) {
   console.log(`✔ ${prefixe} : ${gardes.length} éléments`);
 }
 await decouperElements(SRC + 'ingredients-hot-kiss.webp', 'hot-kiss', 8);
+// Photos sur fond blanc (à plat)
+// (sans la règle "pixels sombres" : sinon les ombres portées de la photo sont gardées)
+await decouperElements(ici('../assets-sources/photo-everything-toulouse.webp'), 'everything', 9, (h, s, v) => s > 0.3 && v > 0.25, 1200);
+await decouperElements(SRC + 'ingredients-mango-mood.webp', 'mango', 8);
+// Photos "d'ambiance" (fond bois, ardoise…) : filtres de couleur sur mesure
+await decouperElements(SRC + 'ingredients-figue.webp', 'figue', 8, (h, s, v) =>
+  (s > 0.45 && v > 0.3 && (h < 14 || h > 335)) || // poivrons rouges, chair des figues
+  (s > 0.15 && h > 250 && h <= 335 && v > 0.12) || // peau violette des figues
+  (h > 70 && h < 170 && s > 0.25 && v > 0.2)); // romarin
+await decouperElements(SRC + 'ingredients-gingembre.webp', 'gingembre', 8, (h, s, v) =>
+  (h > 60 && h < 140 && s > 0.3 && v > 0.3) || // citrons verts, menthe
+  (h > 25 && h <= 60 && s > 0.15 && v > 0.55)); // gingembre
+await decouperElements(SRC + 'ingredients-moutarde.webp', 'moutarde', 6, (h, s, v) =>
+  (h > 4 && h < 40 && s > 0.55 && v > 0.45) || // habaneros orange
+  (v > 0.68 && s < 0.32 && h > 20 && h < 60)); // pot de moutarde
+await decouperElements(SRC + 'ingredients-poire.webp', 'poire', 6, (h, s, v) => h > 42 && h < 80 && s > 0.35 && v > 0.4);
+await decouperElements(SRC + 'ingredients-mangue.webp', 'mangue', 1, (h, s, v) => s > 0.5 && v > 0.35 && h < 60);
 await decouperElements(SRC + 'ingredients-ail.webp', 'ail', 1); // l'ail blanc se détoure mal : on garde le bouquet de piments
 await decouperElements(SRC + 'ingredients-sweat-burn.webp', 'sweat-burn', 2); // oignons + miel

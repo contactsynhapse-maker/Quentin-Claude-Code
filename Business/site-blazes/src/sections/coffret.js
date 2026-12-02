@@ -8,7 +8,10 @@
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { sauces } from '../config/sauces.js';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function initialiserCoffret({ animationsReduites }) {
   const liste = document.querySelector('.coffret__choix');
@@ -73,4 +76,26 @@ export function initialiserCoffret({ animationsReduites }) {
     fenetres[k].innerHTML = `<img src="/bouteilles/${id}.webp" alt="" />`;
   });
   rafraichir();
+
+  if (animationsReduites) return;
+
+  /* ---------- Animation du coffret ---------- */
+  const boite = document.querySelector('.boite');
+  // 1. À l'arrivée : la boîte pivote en 3D vers nous, puis les 4
+  //    bouteilles tombent dans leurs fenêtres une par une.
+  gsap.timeline({ scrollTrigger: { trigger: '.coffret', start: 'top 65%', once: true } })
+    .from(boite, { rotateY: -32, rotateX: 14, y: 90, opacity: 0, duration: 1.5, ease: 'expo.out' })
+    .from('.boite__fenetre img', { yPercent: -70, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'back.out(1.8)' }, 0.45);
+  // 2. Ensuite : elle s'incline doucement vers la souris (effet 3D)
+  if (matchMedia('(pointer: fine)').matches) {
+    const zone = document.querySelector('.coffret__boite');
+    const rx = gsap.quickTo(boite, 'rotateX', { duration: 0.8, ease: 'power3.out' });
+    const ry = gsap.quickTo(boite, 'rotateY', { duration: 0.8, ease: 'power3.out' });
+    zone.addEventListener('pointermove', (e) => {
+      const r = zone.getBoundingClientRect();
+      ry(((e.clientX - r.left) / r.width - 0.5) * 16);
+      rx(-((e.clientY - r.top) / r.height - 0.5) * 12);
+    });
+    zone.addEventListener('pointerleave', () => { rx(0); ry(0); });
+  }
 }

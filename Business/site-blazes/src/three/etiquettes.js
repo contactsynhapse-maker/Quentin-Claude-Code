@@ -114,7 +114,8 @@ function paragraphe(ctx, texte, { x, y, largeur, taille, interligne = 1.28, maxL
  * @param {HTMLCanvasElement} cv
  * @param {object} options
  *   sauce : une sauce de config/sauces.js (étiquette "normale")
- *   perso : { nom, texte, ingredients } (étiquette personnalisée)
+ *   perso : { nom, texte, ingredients, photo } (étiquette personnalisée ;
+ *           photo = adresse d'une image, sinon la photo d'exemple)
  */
 export async function dessinerEtiquette(cv, { sauce, perso }) {
   await polices();
@@ -161,21 +162,37 @@ export async function dessinerEtiquette(cv, { sauce, perso }) {
 
   if (perso) {
     const nom = (perso.nom || 'Ton nom').toUpperCase();
+    const C = PANNEAU; // début du panneau central
+    // Face avant recomposée comme sur leur site : logo plus petit en
+    // haut, puis LA PHOTO du client, puis le bandeau avec son nom.
+    // On "découpe" les morceaux de l'étiquette de référence (logo, HOT
+    // SAUCES, piments, "Fabriquée à Toulouse") et on les replace.
+    const morceau = (sx, sy, sl, sh, dx, dy, echelle) => ctx.drawImage(ref, sx, sy, sl, sh, dx, dy, sl * echelle, sh * echelle);
+    papier(ctx, C, 0, PANNEAU, REF_H);
+    morceau(472, 36, 284, 252, 616 - 85, 22, 0.6); // logo Blazes
+    morceau(470, 300, 290, 72, 616 - 123, 176, 0.85); // HOT SAUCES + filet
+    // La photo, recadrée pour remplir son emplacement ("cover")
+    const photo = await charger(perso.photo || personnalisee.photoExemple);
+    const zone = { x: 448, y: 250, l: 336, h: 255 };
+    const e = Math.max(zone.l / photo.naturalWidth, zone.h / photo.naturalHeight);
+    const sl = zone.l / e, sh = zone.h / e;
+    ctx.drawImage(photo, (photo.naturalWidth - sl) / 2, (photo.naturalHeight - sh) / 2, sl, sh, zone.x, zone.y, zone.l, zone.h);
     // Bandeau orange : le nom choisi
     ctx.fillStyle = '#ec6a26';
-    ctx.fillRect(470, 429, 292, 39);
+    ctx.fillRect(456, 522, 320, 42);
     ctx.font = `700 ${nom.length > 14 ? 24 : 31}px ${SERIF}`;
     ctx.fillStyle = '#f6dcc6';
     ctx.textAlign = 'center';
     ctx.letterSpacing = '3px';
-    ctx.fillText(nom, 616, 460);
+    ctx.fillText(nom, 616, 554);
     ctx.letterSpacing = '0px';
-    // Sous le bandeau : les saveurs choisies
-    papier(ctx, 466, 478, 300, 50);
     paragraphe(ctx, perso.ingredients || 'tes ingrédients', {
-      x: 616, y: 511, largeur: 290, taille: 26, maxLignes: 1,
+      x: 616, y: 603, largeur: 300, taille: 25, maxLignes: 1,
       police: `italic 700 {t}px ${SERIF}`, couleur: ORANGE, aligne: 'center',
     });
+    morceau(540, 598, 150, 76, 616 - 56, 618, 0.75); // piments
+    morceau(452, 710, 336, 84, 616 - 151, 690, 0.9); // "Fabriquée à Toulouse"
+    morceau(540, 803, 110, 34, 616 - 55, 792, 1); // "# Unique"
     // Gauche : le texte sur mesure
     papier(ctx, 28, 120, 360, 200);
     paragraphe(ctx, perso.texte || 'Ton texte sur mesure !', {

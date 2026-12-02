@@ -74,6 +74,7 @@ export function creerReflet(objet, { opacite = 0.16, hauteurFondu = 2.6 } = {}) 
   reflet.userData.suivre = () => {
     copie.position.copy(objet.position);
     copie.rotation.copy(objet.rotation);
+    copie.scale.copy(objet.scale);
   };
   return reflet;
 }

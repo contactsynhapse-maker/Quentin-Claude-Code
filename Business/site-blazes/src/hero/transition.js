@@ -43,7 +43,7 @@ export function creerTransitionHero(hero) {
     scrollTrigger: {
       trigger: hero,
       start: 'top top', // commence quand le haut du hero touche le haut de l'écran
-      end: '+=170%', // dure 1,7 hauteur d'écran de scroll
+      end: '+=110%', // dure 1,1 hauteur d'écran de scroll (court : on va vite aux produits)
       pin: true, // le hero reste fixe pendant ce temps
       scrub: 0.8, // la timeline suit le scroll, avec 0,8 s de "lissage"
       invalidateOnRefresh: true, // recalcule les distances au redimensionnement
