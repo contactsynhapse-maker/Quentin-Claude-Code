@@ -21,6 +21,17 @@ puis ouvre sur le téléphone l'adresse « Network » affichée (ex. `http://192
 
 **Fabriquer la version en ligne** : `npm run build` (résultat dans `dist/`), `npm run preview` pour la tester.
 
+## Récupérer la dernière version (le plus simple)
+
+Arrête d'abord le serveur (**Ctrl + C** dans le terminal), puis :
+
+```bash
+npm run maj
+```
+
+Cette commande fait tout : `git pull` (récupère la version), `npm install` (nouveaux outils
+éventuels) et relance le site, visible aussi sur le téléphone (adresse « Network »).
+
 ## Où modifier quoi
 
 | Je veux changer…                                   | Fichier                                               |
