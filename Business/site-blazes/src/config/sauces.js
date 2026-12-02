@@ -17,7 +17,9 @@
  */
 const BOUTIQUE = 'https://blazeshotsauces.com/products/';
 const face = (id) => new URL(`../assets/etiquettes/face-${id}.webp`, import.meta.url).href;
-const ingr = (nom) => new URL(`../assets/ingredients/${nom}.webp`, import.meta.url).href;
+// Un ingrédient : son image, et une échelle (1 = taille normale de
+// l'emplacement, 0.6 = plus petit, pour un détail)
+const ingr = (nom, echelle = 1) => ({ src: new URL(`../assets/ingredients/${nom}.webp`, import.meta.url).href, echelle });
 
 export const PRIX_BOUTEILLE = 9.9;
 
@@ -63,7 +65,7 @@ export const sauces = [
     ingredients: 'Pomme, moutarde (22 %), oignon, eau, vinaigre de cidre, graine de moutarde, habanero (5 %), ail, sel',
     couleurSauce: '#d9a882',
     couleurBandeau: '#d9785c',
-    visuels: [ingr('pomme-coupee-1'), ingr('moutarde-grains-1'), ingr('pomme-entiere-1')],
+    visuels: [ingr('pomme-coupee-1'), ingr('habanero-orange-1', 0.7), ingr('pomme-entiere-1', 0.85)],
   },
   {
     id: 'aie-ail-aie',
@@ -76,7 +78,7 @@ export const sauces = [
     ingredients: 'Oignons, citron, ail (9,1 %), échalote, habanero jaune (4,5 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
     couleurSauce: '#a59d4e',
     couleurBandeau: '#9a9a9a',
-    visuels: [ingr('ail-tete-1'), ingr('ail-gousse-1'), ingr('habanero-orange-1')],
+    visuels: [ingr('ail-tete-1', 0.8), ingr('habanero-orange-1', 0.7)],
   },
   {
     id: 'sweat-burn',
@@ -89,7 +91,7 @@ export const sauces = [
     ingredients: 'Oignon, vinaigre de cidre, poivron jaune, mini poivron, moutarde, citron, ail…',
     couleurSauce: '#a2873e',
     couleurBandeau: '#c39a4a',
-    visuels: [ingr('oignon-coupe-1'), ingr('oignon-entier-1')],
+    visuels: [ingr('oignon-coupe-1', 0.65), ingr('oignon-entier-1', 0.6), ingr('habanero-orange-1', 0.55)],
   },
   {
     id: 'carolina-gold',
@@ -102,7 +104,7 @@ export const sauces = [
     ingredients: "Vinaigre de cidre (53 %), oignons, sirop d'érable, moutarde, ail, Carolina Reaper (1,2 %), sel, poivre",
     couleurSauce: '#bfa76c',
     couleurBandeau: '#d4b43c',
-    visuels: [ingr('moutarde-grains-1'), ingr('carolina-reaper-1')],
+    visuels: [ingr('carolina-reaper-1', 0.6), ingr('oignon-entier-1', 0.55)],
   },
   {
     id: 'mango-mood',
@@ -115,7 +117,7 @@ export const sauces = [
     ingredients: 'Mangue (47,8 %), poivron jaune, citron, habanero jaune (10,6 %), vinaigre de cidre, agave, ail, sel',
     couleurSauce: '#efa012',
     couleurBandeau: '#e2ab2c',
-    visuels: [ingr('mangue-cubes-1'), ingr('mangue-entiere-1'), ingr('habanero-jaune-2')],
+    visuels: [ingr('mangue-cubes-1'), ingr('mangue-entiere-1'), ingr('habanero-jaune-2', 0.8)],
   },
   {
     id: 'hot-kiss',
@@ -148,7 +150,7 @@ export const sauces = [
       { ingredient: 'Abricot', pourcentage: 35 },
       { ingredient: 'Piment', pourcentage: 20 },
     ],
-    visuels: [ingr('peche-coupee-1'), ingr('abricot-coupe-1'), ingr('peche-entiere-1')],
+    visuels: [ingr('peche-coupee-1'), ingr('abricot-coupe-1'), ingr('peche-entiere-1'), ingr('piment-long-1')],
   },
   {
     id: 'ginger-kick',
@@ -174,7 +176,7 @@ export const sauces = [
     ingredients: 'Oignons, citron, ail (11 %), échalote, habanero jaune (4,7 %), Carolina Reaper (2,7 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
     couleurSauce: '#a0964a',
     couleurBandeau: '#9a9a9a',
-    visuels: [ingr('ail-tete-1'), ingr('carolina-reaper-1'), ingr('ail-gousse-4')],
+    visuels: [ingr('ail-tete-1', 0.8), ingr('carolina-reaper-1', 0.55)],
   },
   {
     id: 'pear-of-queens',
@@ -187,7 +189,7 @@ export const sauces = [
     ingredients: 'Poire (54 %), poivron jaune, oignon, vinaigre de cidre, citron, Carolina Reaper (3,9 %), ail, sel, cannelle (0,4 %)',
     couleurSauce: '#b09b3e',
     couleurBandeau: '#a6c27c',
-    visuels: [ingr('poire-entiere-1'), ingr('poire-coupee-1'), ingr('cannelle-1')],
+    visuels: [ingr('poire-entiere-1', 0.7), ingr('cannelle-1', 0.9), ingr('cannelle-2', 0.8)],
   },
   {
     id: 'back-to-burn',
@@ -200,7 +202,7 @@ export const sauces = [
     ingredients: 'Poivron jaune, oignon, échalote, citron, Armageddon, vinaigre de cidre, miel…',
     couleurSauce: '#ae4d1b',
     couleurBandeau: '#3c3592',
-    visuels: [ingr('carolina-reaper-1'), ingr('piment-long-1'), ingr('piment-rondelle-3')],
+    visuels: [ingr('piment-long-1'), ingr('carolina-reaper-1', 0.75), ingr('piment-rondelle-3', 0.4)],
   },
 ].map((s) => ({
   bouchon: 'metal',

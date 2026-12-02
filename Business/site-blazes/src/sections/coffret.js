@@ -1,8 +1,12 @@
 /**
  * coffret.js — SECTION 5 : "Compose ton coffret" (The French Ones)
  * ------------------------------------------------------------------
- * On choisit 4 sauces dans la liste : chacune "tombe" dans une fenêtre
- * du coffret kraft. Un clic sur une fenêtre la vide.
+ * À chaque passage (en descendant comme en remontant), le coffret VIDE
+ * arrive en tournoyant et se pose, puis "Choisis tes 4 sauces" apparaît.
+ * Au clic sur une sauce, la bouteille s'ÉCRASE dans sa fenêtre (même
+ * esprit que le piment sur "FORTE") : le coffret encaisse le choc et
+ * tremble (et le téléphone vibre, s'il le permet). Un clic sur une
+ * fenêtre la vide.
  * (Sur la vraie boutique, le choix des 4 sauces se fait ensuite dans la
  * fiche produit Shopify : le bouton "Commander" y mène.)
  * ------------------------------------------------------------------
@@ -17,6 +21,9 @@ export function initialiserCoffret({ animationsReduites }) {
   const liste = document.querySelector('.coffret__choix');
   const fenetres = [...document.querySelectorAll('.boite__fenetre')];
   const nombre = document.querySelector('.coffret__nombre');
+  const boite = document.querySelector('.boite');
+  const fleche = document.querySelector('.coffret__fleche');
+  const texteFleche = fleche.querySelector('.coffret__fleche-texte');
   const contenu = [null, null, null, null];
 
   // Les 12 sauces à choisir (petites vignettes)
@@ -41,6 +48,20 @@ export function initialiserCoffret({ animationsReduites }) {
     liste.querySelectorAll('.pastille').forEach((b) => {
       b.classList.toggle('est-choisie', contenu.some((s) => s && s.id === b.dataset.id));
     });
+    texteFleche.textContent = n === 4 ? 'Ton coffret est prêt !' : n === 0 ? 'Choisis tes 4 sauces' : `Encore ${4 - n} sauce${4 - n > 1 ? 's' : ''}`;
+    fleche.classList.toggle('est-complet', n === 4);
+  }
+
+  // Le choc : la bouteille tombe très vite et s'écrase, la boîte encaisse
+  function ecraser(img) {
+    gsap.timeline()
+      .fromTo(img, { yPercent: -190, scale: 1.45, rotate: -14, opacity: 0 }, { yPercent: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.42, ease: 'power4.in' })
+      .add(() => navigator.vibrate?.(35))
+      // impact : la bouteille se tasse un instant, la boîte s'enfonce et tremble
+      .to(img, { scaleY: 0.86, scaleX: 1.08, duration: 0.06, ease: 'power2.out', transformOrigin: '50% 100%' })
+      .to(img, { scaleY: 1, scaleX: 1, duration: 0.5, ease: 'elastic.out(1, 0.35)' })
+      .fromTo(boite, { y: 10, scaleY: 0.97 }, { y: 0, scaleY: 1, duration: 0.6, ease: 'elastic.out(1, 0.3)', transformOrigin: '50% 100%' }, '<-0.06')
+      .to(boite, { keyframes: { x: [-9, 8, -6, 4, -2, 0] }, duration: 0.45, ease: 'none' }, '<'); // tremblement
   }
 
   liste.addEventListener('click', (e) => {
@@ -52,10 +73,7 @@ export function initialiserCoffret({ animationsReduites }) {
     contenu[k] = s;
     const f = fenetres[k];
     f.innerHTML = `<img src="/bouteilles/${s.id}.webp" alt="" />`;
-    if (!animationsReduites) {
-      // La bouteille "tombe" dans la fenêtre avec un petit rebond
-      gsap.fromTo(f.firstChild, { yPercent: -60, rotate: -8, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: 0.7, ease: 'back.out(1.8)' });
-    }
+    if (!animationsReduites) ecraser(f.firstChild);
     rafraichir();
   });
 
@@ -70,29 +88,37 @@ export function initialiserCoffret({ animationsReduites }) {
     })
   );
 
-  // Coffret d'exemple au départ, pour montrer le principe
-  ['holy-fig', 'mango-mood', 'everything-toulouse', 'back-to-burn'].forEach((id, k) => {
-    contenu[k] = sauces.find((s) => s.id === id);
-    fenetres[k].innerHTML = `<img src="/bouteilles/${id}.webp" alt="" />`;
-  });
-  rafraichir();
+  rafraichir(); // le coffret commence VIDE
 
   if (animationsReduites) return;
 
-  /* ---------- Animation du coffret ---------- */
-  const boite = document.querySelector('.boite');
-  // 1. À l'arrivée : la boîte pivote en 3D vers nous, puis les 4
-  //    bouteilles tombent dans leurs fenêtres une par une. En repartant,
-  //    tout se défait ; en revenant, tout se rejoue.
-  // toggleActions : "à l'entrée, en sortant par le bas, en revenant, en
-  // sortant par le haut" → play / reverse / play / reverse : l'animation
-  // se rejoue à chaque passage.
-  gsap.timeline({ scrollTrigger: { trigger: '.coffret', start: 'top 70%', end: 'bottom 30%', toggleActions: 'play reverse play reverse' } })
-    .from(boite, { rotateY: -32, rotateX: 14, y: 90, opacity: 0, duration: 1.5, ease: 'expo.out' })
-    .from('.boite__fenetre img', { yPercent: -70, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'back.out(1.8)' }, 0.45);
-  // 2. Ensuite : elle s'incline doucement vers la souris (effet 3D)
+  /* ---------- Arrivée du coffret, rejouée à CHAQUE passage ---------- */
+  const zone = document.querySelector('.coffret__boite');
+  const arrivee = gsap.timeline({ paused: true })
+    // le coffret arrive de haut à droite en tournoyant…
+    .fromTo(zone, { x: () => innerWidth * 0.35, y: -260, rotate: 28, rotateY: -70, scale: 0.55, opacity: 0 },
+      { x: 0, y: 0, rotate: 0, rotateY: 0, scale: 1, opacity: 1, duration: 1.3, ease: 'expo.out' })
+    // …et se pose avec un petit rebond
+    .fromTo(boite, { y: -18 }, { y: 0, duration: 0.7, ease: 'bounce.out' }, 0.75)
+    // puis la consigne avec sa flèche
+    .fromTo(fleche, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.1)
+    // et les sauces déjà choisies retombent dedans
+    .add(() => fenetres.forEach((f, k) => f.firstChild && gsap.delayedCall(k * 0.14, () => ecraser(f.firstChild))), 1.15);
+  const jouer = () => arrivee.restart();
+  const cacher = () => { arrivee.pause(0); gsap.set(zone, { opacity: 0 }); };
+  cacher();
+  ScrollTrigger.create({
+    trigger: '.coffret',
+    start: 'top 65%',
+    end: 'bottom 25%',
+    onEnter: jouer,
+    onEnterBack: jouer,
+    onLeave: cacher,
+    onLeaveBack: cacher,
+  });
+
+  // Ensuite : la boîte s'incline doucement vers la souris (effet 3D)
   if (matchMedia('(pointer: fine)').matches) {
-    const zone = document.querySelector('.coffret__boite');
     const rx = gsap.quickTo(boite, 'rotateX', { duration: 0.8, ease: 'power3.out' });
     const ry = gsap.quickTo(boite, 'rotateY', { duration: 0.8, ease: 'power3.out' });
     zone.addEventListener('pointermove', (e) => {

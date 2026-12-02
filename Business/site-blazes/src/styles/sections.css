@@ -214,7 +214,7 @@
   font-family: var(--f-display);
   font-weight: 400;
   font-size: clamp(3.6rem, 12.5vw, 13rem);
-  line-height: 0.95;
+  line-height: 1.06; /* de l'espace pour l'accent du À */
   text-transform: uppercase;
 }
 .titre-gamme__ligne {
@@ -877,6 +877,7 @@
    SECTION 5 · LE COFFRET
    ================================================================== */
 .coffret {
+  overflow: hidden; /* le coffret arrive de l'extérieur : rien ne doit dépasser de l'écran */
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: clamp(40px, 6vw, 120px);
@@ -1061,6 +1062,51 @@
   width: 26%;
   height: auto;
 }
+.coffret__fleche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+/* La flèche pointe vers la liste des sauces (à gauche), et bouge en boucle */
+.coffret__fleche-icone {
+  width: 34px;
+  height: 1px;
+  background: currentColor;
+  position: relative;
+  animation: pointer 1.2s var(--ease-doux) infinite alternate;
+}
+.coffret__fleche-icone::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 9px;
+  height: 9px;
+  border-left: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+@keyframes pointer {
+  to {
+    transform: translateX(-8px);
+  }
+}
+.coffret__fleche.est-complet .coffret__fleche-icone {
+  display: none;
+}
+@media (max-width: 900px) {
+  /* sur téléphone la liste est sous le coffret : la flèche pointe vers le bas */
+  .coffret__fleche-icone {
+    transform: rotate(-90deg);
+    animation: none;
+  }
+}
 .coffret__compte {
   margin: 0;
   font-size: 0.75rem;
@@ -1081,6 +1127,7 @@
    SECTION 6 · LA SAUCE PERSONNALISÉE
    ================================================================== */
 .perso {
+  overflow: hidden;
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;

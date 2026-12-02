@@ -27,20 +27,20 @@ const ANGLE_REPOS = -0.15; // centre de l'oscillation (légèrement de trois-qua
 const HAUTEUR_OEIL = 0.62; // hauteur de la caméra, en fraction de la bouteille
 // Hauteur de la bouteille par rapport au mot (1 = même hauteur que les lettres)
 const RATIO_BOUTEILLE = { uneLigne: 1.12, deuxLignes: 0.92 };
-// Fin de la transition au scroll : la bouteille occupe 74 % de la hauteur de l'écran
-const HAUTEUR_FINALE = 0.74;
 const ANGLE_ARRIVEE = -0.3; // orientation finale : légèrement de trois-quarts
 const TAN_DEMI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 /**
  * @param {object} options
  * @param {HTMLElement} options.hero       la section hero
+ * @param {HTMLElement} options.intro      la section suivante ("Pêche, abricot, piment"),
+ *                                         où la MÊME bouteille vient se poser
  * @param {HTMLCanvasElement} options.canvas
  * @param {HTMLElement} options.mot        le <h1> BLAZES
  * @param {object} options.sauce           la sauce à afficher (config)
  * @param {boolean} options.animationsReduites
  */
-export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsReduites }) {
+export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animationsReduites }) {
   const tactile = matchMedia('(pointer: coarse)').matches;
 
   /* ---------- Moteur de rendu ---------- */
@@ -90,62 +90,104 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
   const RATIO_MAJ = hauteurMajuscules();
   const repere = mot.querySelector('.hero__ligne-base'); // élément vide posé sur la ligne de base
 
+  // Cadrage de la bouteille dans la section "Pêche, abricot, piment"
+  // (en fractions de la section) : centre-droit sur ordinateur, en haut
+  // à droite sur téléphone. Les fruits de la section utilisent le même.
+  const cadrageIntro = (L, H) =>
+    L / H < 0.8 ? { x: 0.68, sol: 0.5, hauteur: 0.34 } : { x: 0.56, sol: 0.88, hauteur: 0.74 };
+
   function cadrer() {
     const L = canvas.clientWidth;
     const H = canvas.clientHeight;
     renderer.setSize(L, H, false);
     camera.aspect = L / H;
 
-    const rCanvas = canvas.getBoundingClientRect();
+    const rHero = hero.getBoundingClientRect();
     const rMot = mot.getBoundingClientRect();
     const taille = parseFloat(getComputedStyle(mot).fontSize);
     const interligne = parseFloat(getComputedStyle(mot).lineHeight);
     const nbLignes = Math.max(1, Math.round(rMot.height / interligne));
 
-    // Ligne de base de la dernière ligne du mot, en pixels depuis le haut du canvas
-    const baseY = repere.getBoundingClientRect().bottom - rCanvas.top;
+    // Ligne de base du mot, en pixels depuis le HAUT DU HERO (mesure
+    // indépendante du scroll : le canvas est fixé à l'écran)
+    cadre.baseY = repere.getBoundingClientRect().bottom - rHero.top;
     // Hauteur visible du mot : du haut des majuscules (1re ligne) à la base
     const hauteurMot = (nbLignes - 1) * interligne + RATIO_MAJ * taille;
     // La bouteille dépasse un peu du mot (voir RATIO_BOUTEILLE en haut du fichier)
-    const hauteurBouteillePx = hauteurMot * (nbLignes > 1 ? RATIO_BOUTEILLE.deuxLignes : RATIO_BOUTEILLE.uneLigne);
-
-    // On mémorise ces mesures ; la caméra est placée à chaque image
-    // par placerCamera() (elle bouge avec la souris et le scroll).
-    const HT = MESURES.hauteurTotale;
+    cadre.hauteurDepart = hauteurMot * (nbLignes > 1 ? RATIO_BOUTEILLE.deuxLignes : RATIO_BOUTEILLE.uneLigne);
     cadre.L = L;
     cadre.H = H;
-    // Distance de départ : la bouteille fait hauteurBouteillePx à l'écran
-    cadre.distanceDepart = (HT * H) / (2 * TAN_DEMI * hauteurBouteillePx);
-    // Distance d'arrivée : la bouteille fait HAUTEUR_FINALE de l'écran
-    cadre.distanceArrivee = HT / (2 * TAN_DEMI * HAUTEUR_FINALE);
-    // Position voulue du sol à l'écran, en coordonnées -1 (bas) … 1 (haut)
-    cadre.solVoulu = 1 - (2 * baseY) / H;
     placerCamera();
   }
   const cadre = {};
 
-  /**
-   * Place la caméra selon l'avancement du scroll (e : 0 → 1).
-   * - e = 0 : le pied de la bouteille est posé sur la ligne de base du mot ;
-   * - e = 1 : la caméra s'est approchée, la bouteille est centrée et grande.
-   * Entre les deux, on mélange les deux réglages (interpolation).
-   */
-  function placerCamera() {
-    const e = etat.progressionHero;
-    const HT = MESURES.hauteurTotale;
-    const distance = THREE.MathUtils.lerp(cadre.distanceDepart, cadre.distanceArrivee, e);
-    camera.position.set(lisse.x * 0.35 * (1 - 0.6 * e), HT * HAUTEUR_OEIL, distance);
+  const lerp = THREE.MathUtils.lerp;
+  const doux = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // easeInOutCubic
 
+  /**
+   * La bouteille est décrite par sa position À L'ÉCRAN, en pixels :
+   *   x = centre horizontal, sol = ligne où elle est posée, h = hauteur.
+   * Trois moments, mélangés selon le scroll :
+   *   1. DÉPART (hero)  : posée sur la ligne de base du mot BLAZES ;
+   *   2. FIN DU HERO    : elle s'est approchée, grande, au centre (e = 1) ;
+   *   3. INTRO          : posée à sa place dans "Pêche, abricot, piment"
+   *                       (q = 1), puis elle défile avec la section.
+   * Entre 2 et 3, elle fait un petit bond, tourne sur elle-même et
+   * "tombe" à sa place : c'est la même bouteille du début à la fin.
+   */
+  function positionEcran() {
+    const { L, H } = cadre;
+    const e = etat.progressionHero;
+    const rHero = hero.getBoundingClientRect();
+    const rIntro = intro.getBoundingClientRect();
+    // q : arrivée de la section intro (0 = elle touche le bas de l'écran, 1 = elle est en haut)
+    const q = Math.min(1, Math.max(0, 1 - rIntro.top / H));
+    etat.progressionIntro = q;
+
+    // 1 → 2 : du mot BLAZES (qui bouge avec le hero) au centre de l'écran
+    const depart = { x: L / 2, sol: rHero.top + cadre.baseY, h: cadre.hauteurDepart };
+    const finHero = { x: L / 2, sol: H * 0.88, h: H * 0.8 };
+    const p = {
+      x: lerp(depart.x, finHero.x, e),
+      sol: lerp(depart.sol, finHero.sol, e),
+      h: lerp(depart.h, finHero.h, e),
+    };
+    // 2 → 3 : vers sa place dans l'intro
+    const c = cadrageIntro(rIntro.width, rIntro.height);
+    const intro3 = {
+      x: rIntro.left + c.x * rIntro.width,
+      // tant que la section monte, la place visée reste fixe à l'écran ;
+      // une fois la section en haut, la bouteille défile avec elle
+      sol: c.sol * rIntro.height + Math.min(0, rIntro.top),
+      h: c.hauteur * rIntro.height,
+    };
+    const b = doux(q);
+    return {
+      x: lerp(p.x, intro3.x, b),
+      sol: lerp(p.sol, intro3.sol, b) - Math.sin(Math.PI * q) * H * 0.12, // le petit bond
+      h: lerp(p.h, intro3.h, b),
+      q,
+      b,
+      cache: rIntro.bottom < 0, // l'intro est passée : plus rien à dessiner
+    };
+  }
+
+  // Place la caméra pour que la bouteille tombe exactement à `pos`
+  function placerCamera(pos = positionEcran()) {
+    const { L, H } = cadre;
+    const HT = MESURES.hauteurTotale;
+    const distance = (HT * H) / (2 * TAN_DEMI * pos.h);
+    const yOeil = HT * HAUTEUR_OEIL;
+    camera.position.set(lisse.x * 0.35 * (1 - etat.progressionHero), yOeil, distance);
     // Décentrement optique ("objectif à bascule" des photographes
     // d'architecture) : la caméra regarde droit devant (les verticales
-    // restent droites) et on décale l'image pour qu'un point choisi
-    // tombe où on veut à l'écran :
-    //   au départ → le sol (y = 0) sur la ligne de base du mot ;
-    //   à l'arrivée → le milieu de la bouteille (presque) au centre de l'écran.
-    const yPoint = THREE.MathUtils.lerp(0, HT * 0.47, e);
-    const ecranVoulu = THREE.MathUtils.lerp(cadre.solVoulu, -0.06, e); // un peu sous le centre : de l'air sous le menu
-    const ecranSansDecalage = (yPoint - camera.position.y) / (distance * TAN_DEMI);
-    camera.setViewOffset(cadre.L, cadre.H, 0, ((ecranVoulu - ecranSansDecalage) * cadre.H) / 2, cadre.L, cadre.H);
+    // restent droites) et on décale l'image pour que le pied de la
+    // bouteille (x = 0, y = 0) tombe pile à l'endroit voulu.
+    const ecranX = (pos.x / L) * 2 - 1;
+    const solVoulu = 1 - (2 * pos.sol) / H;
+    const solSans = -yOeil / (distance * TAN_DEMI);
+    camera.setViewOffset(L, H, (-ecranX * L) / 2, ((solVoulu - solSans) * H) / 2, L, H);
+    return pos;
   }
 
   /* ---------- Parallaxe à la souris ---------- */
@@ -182,14 +224,17 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
     // -AMPLITUDE et +AMPLITUDE, très lentement.
     if (!animationsReduites) tempsOscillation += dt;
     const libre = ANGLE_REPOS + Math.sin(tempsOscillation * VITESSE_OSCILLATION) * AMPLITUDE + lisse.x * 0.3;
-    // Pendant le scroll, la bouteille se cale sur un trois-quarts face (ANGLE_ARRIVEE)
-    const cible = ANGLE_ARRIVEE;
-    bouteille.rotation.y = THREE.MathUtils.lerp(libre, cible, etat.progressionHero);
-
     // La caméra glisse un peu avec la souris : la bouteille bouge par
     // rapport au mot HTML (qui, lui, est fixe) → sensation de profondeur.
-    // (placerCamera intègre aussi l'avancement du scroll)
-    placerCamera();
+    const pos = placerCamera();
+    canvas.style.visibility = pos.cache ? 'hidden' : 'visible';
+    // Rotation :
+    //  - dans le hero : oscillation, puis calage en trois-quarts face ;
+    //  - vers l'intro : un tour complet pendant la chute (doux au début et à la fin) ;
+    //  - posée dans l'intro : elle se remet à osciller doucement.
+    const tour = animationsReduites ? 0 : Math.PI * 2 * pos.b;
+    const oscIntro = Math.sin(tempsOscillation * 0.5) * 0.3 * pos.q * pos.q;
+    bouteille.rotation.y = lerp(libre, ANGLE_ARRIVEE, etat.progressionHero) + tour + oscIntro;
     hero.style.setProperty('--souris-x', lisse.x.toFixed(4));
     hero.style.setProperty('--souris-y', lisse.y.toFixed(4));
 
@@ -203,11 +248,16 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
     requestAnimationFrame(image);
   }
 
-  // N'animer que lorsque le hero est à l'écran
-  new IntersectionObserver(([entree]) => {
-    visible = entree.isIntersecting;
+  // N'animer que lorsque le hero OU l'intro sont à l'écran
+  const aLEcran = new Set();
+  const observateur = new IntersectionObserver((entrees) => {
+    for (const en of entrees) en.isIntersecting ? aLEcran.add(en.target) : aLEcran.delete(en.target);
+    visible = aLEcran.size > 0;
+    canvas.style.visibility = visible ? 'visible' : 'hidden';
     if (visible) demarrer();
-  }).observe(hero);
+  });
+  observateur.observe(hero);
+  observateur.observe(intro);
   document.addEventListener('visibilitychange', () => !document.hidden && demarrer());
 
   new ResizeObserver(cadrer).observe(hero);

@@ -37,8 +37,11 @@ export function creerIngredients(couches, sauce, emplacements = EMPLACEMENTS) {
     g[plan].className = 'ingredients';
     couches[plan].append(g[plan]);
   }
-  sauce.visuels.forEach((url, k) => {
-    const [dx, dy, taille, plan] = emplacements[k % emplacements.length];
+  sauce.visuels.forEach((v, k) => {
+    // (un ingrédient = { src, echelle } ; une simple adresse marche aussi)
+    const url = v.src ?? v;
+    const [dx, dy, tailleBase, plan] = emplacements[k % emplacements.length];
+    const taille = tailleBase * (v.echelle ?? 1);
     const el = document.createElement('span');
     el.className = 'ingredient';
     el.style.cssText = `--dx:${dx};--dy:${dy};--taille:${taille};--r:${(k % 2 ? 1 : -1) * (8 + k * 9)}deg;--delai:${k * 70}ms`;

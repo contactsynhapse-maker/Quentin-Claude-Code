@@ -31,7 +31,7 @@ mkdirSync(OUT, { recursive: true });
 const PHOTOS = {
   'figues-entieres': { nom: 'figue-entiere', max: 3 },
   'figues-coupees': { nom: 'figue-coupee', max: 3 },
-  'poire-entiere': { nom: 'poire-entiere', max: 1 },
+  'poire-entiere': { nom: 'poire-entiere', max: 1, ombreSat: 0.36, ombreMin: 105, ombreBas: 0.75 },
   'poire-coupee': { nom: 'poire-coupee', max: 2, ombre: false }, // chair blanche
   'ail-tetes': { nom: 'ail-tete', max: 3, seuil: 238, ombre: false },
   'ail-gousses': { nom: 'ail-gousse', max: 5, seuil: 236, ombre: false },
@@ -42,16 +42,16 @@ const PHOTOS = {
   'cannelle-poudre-batons': { nom: 'cannelle-poudre', max: 3 },
   'oignon-entier': { nom: 'oignon-entier', max: 1 },
   'oignon-coupe': { nom: 'oignon-coupe', max: 1, seuil: 244, ombre: false },
-  'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombre: false }, // chair blanche
+  'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombreSat: 0.34, ombreMin: 190, ombreBas: 0.62 }, // reflet rosé sous la pomme
   'pomme-entiere': { nom: 'pomme-entiere', max: 1 },
   'peche-entiere': { nom: 'peche-entiere', max: 1 },
   'peche-coupee': { nom: 'peche-coupee', max: 1 },
   'abricot-entier': { nom: 'abricot-entier', max: 1 },
   'abricot-coupe': { nom: 'abricot-coupe', max: 1 },
-  'mangue-entiere': { nom: 'mangue-entiere', max: 1 },
+  'mangue-entiere': { nom: 'mangue-entiere', max: 1, ombreSat: 0.45, ombreMin: 70, ombreBas: 0.55 },
   'mangue-cubes': { nom: 'mangue-cubes', max: 1 },
-  'habanero-jaune': { nom: 'habanero-jaune', max: 3, ombreSat: 0.16 },
-  'habanero-orange': { nom: 'habanero-orange', max: 1, ombreSat: 0.16 },
+  'habanero-jaune': { nom: 'habanero-jaune', max: 3, ombreSat: 0.42, ombreMin: 185 }, // ombre orangée
+  'habanero-orange': { nom: 'habanero-orange', max: 1, ombreSat: 0.42, ombreMin: 185 },
   'gingembre-racine': { nom: 'gingembre-racine', max: 1 },
   'gingembre-racine-2': { nom: 'gingembre-racine-b', max: 1 },
   'gingembre-morceaux': { nom: 'gingembre-morceau', max: 4 },
@@ -65,7 +65,7 @@ const PHOTOS = {
   'fraise-entiere': { nom: 'fraise-entiere', max: 1, fondAuto: true, erosion: 6, ombre: false },
 };
 
-async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, fondAuto = false, erosion = 2 }) {
+async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, ombreMin = 120, ombreBas = 0, fondAuto = false, erosion = 2 }) {
   let img = sharp(SRC + fichier + '.webp').flatten({ background: '#ffffff' });
   if (rogner) img = img.extract(rogner);
   const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -100,11 +100,18 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
   // on continue l'inondation dans ces pixels. Désactivé pour les sujets
   // eux-mêmes gris-blanc (ail, oignon coupé), qu'on rognerait.
   if (ombre) {
+    // Une ombre = un pixel CLAIR (au-dessus de ombreMin) et PEU COLORÉ
+    // (saturation sous ombreSat). Les ombres prennent souvent un peu la
+    // couleur du fruit (reflet orangé sous un piment, rosé sous une
+    // pomme) : on monte alors ombreSat pour les fruits très colorés.
+    // ombreBas : ne chercher les ombres que dans le bas de l'image (sous
+    // le fruit), pour ne pas "manger" une chair claire en haut.
+    const ligneMin = Math.floor(H * ombreBas);
     const gris = (i) => {
-      // ombreSat : tolérance de couleur (les ombres sur papier sont parfois un peu bleutées)
+      if (((i / L) | 0) < ligneMin) return false;
       const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
       const min = Math.min(r, g, b), max = Math.max(r, g, b);
-      return max > 120 && (max - min) / max < ombreSat;
+      return max > ombreMin && (max - min) / max < ombreSat;
     };
     for (let i = 0; i < N; i++) if (fond[i]) pile.push(i);
     while (pile.length) {

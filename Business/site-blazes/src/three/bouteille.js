@@ -357,7 +357,8 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
     new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.9, side: THREE.BackSide })
   );
   // Ombrage doux sur les côtés de l'étiquette
-  const etiquetteOmbre = new THREE.Mesh(geoEtiquette, materiauBordsSombres({ couleur: 0x3a3028, force: 0.28, puissance: 3 }));
+  // (léger : l'étiquette garde la même teinte quand la bouteille tourne)
+  const etiquetteOmbre = new THREE.Mesh(geoEtiquette, materiauBordsSombres({ couleur: 0x3a3028, force: 0.12, puissance: 3 }));
   etiquetteOmbre.renderOrder = 1;
   etiquetteOmbre.userData.sansReflet = true;
 

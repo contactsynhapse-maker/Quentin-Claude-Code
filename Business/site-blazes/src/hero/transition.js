@@ -55,10 +55,9 @@ export function creerTransitionHero(hero) {
     .to(gauches, { x: versGauche, duration: 1, ease: 'power2.in' }, 0)
     .to(droites, { x: versDroite, duration: 1, ease: 'power2.in' }, 0)
     // La caméra : douce au départ et à l'arrivée (power2.inOut)
-    .to(etat, { progressionHero: 1, duration: 1, ease: 'power2.inOut' }, 0)
-    // Pour finir, la bouteille s'efface en douceur (avec son reflet)
-    // avant que la section suivante n'arrive : plus de reflet "coupé".
-    .to('.hero__scene3d', { autoAlpha: 0, y: -40, duration: 0.22, ease: 'power1.in' }, 0.93);
+    .to(etat, { progressionHero: 1, duration: 1, ease: 'power2.inOut' }, 0);
+  // (La bouteille ne disparaît plus : elle continue jusque dans la
+  // section suivante, voir scene-hero.js.)
 
   return tl;
 }

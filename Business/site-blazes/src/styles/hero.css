@@ -126,7 +126,9 @@
    LE CANVAS 3D, par-dessus le mot (fond transparent)
    ------------------------------------------------------------------ */
 .hero__scene3d {
-  position: absolute;
+  /* Fixé à l'écran (et pas dans le hero) : la bouteille peut ainsi
+     voyager du hero jusqu'à la section suivante */
+  position: fixed;
   inset: 0;
   z-index: 2;
   pointer-events: none;
@@ -141,7 +143,7 @@
   transition: opacity 1.2s var(--ease-doux);
   pointer-events: none;
 }
-.hero.est-pret .hero__canvas {
+.est-pret .hero__canvas {
   opacity: 1;
 }
 

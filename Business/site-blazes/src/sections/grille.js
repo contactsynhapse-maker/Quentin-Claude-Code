@@ -38,23 +38,27 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
 
   if (!webgl || animationsReduites || !matchMedia('(pointer: fine)').matches) return;
 
-  /* ---------- Survol en 3D ---------- */
-  const canvas = document.createElement('canvas');
-  canvas.className = 'survol3d';
-  canvas.setAttribute('aria-hidden', 'true');
-  document.body.append(canvas);
+  /* ---------- Survol en 3D ----------
+   * DEUX "postes" de survol (canvas + bouteille), qui se relaient : quand
+   * on glisse directement d'une bouteille à sa voisine, la première
+   * redescend tranquillement pendant que la seconde s'avance. Plus de
+   * coupure, dans tous les sens.
+   */
+  const postes = [creerPoste(), creerPoste()];
+  const posteDe = new Map(); // carte → poste qui l'anime
 
-  const cadre = { x: 0.5, sol: 0.86, hauteur: 0.8 };
-  const etat = { h: 0 }; // 0 = au repos (comme l'image), 1 = avancée
-  let vitrine = null;
-  let carte = null; // la carte survolée
-  let jeton = 0; // pour ignorer un survol devenu obsolète
-  let temps = 0;
+  function creerPoste() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'survol3d';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.append(canvas);
+    return { canvas, carte: null, etat: { h: 0 }, cadre: { x: 0.5, sol: 0.86, hauteur: 0.8 }, vitrine: null, temps: 0, sortant: false, pret: null };
+  }
 
   // Calque le canvas sur le cadre de la carte, et la bouteille 3D sur
   // l'image (même centre, même sol, même taille).
-  function caler() {
-    const visuel = carte.querySelector('.carte__visuel');
+  function caler(poste) {
+    const visuel = poste.carte.querySelector('.carte__visuel');
     const img = visuel.querySelector('img');
     const V = visuel.getBoundingClientRect();
     const B = img.getBoundingClientRect();
@@ -63,76 +67,97 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
     if (h > B.height) { h = B.height; w = h * RATIO_IMAGE; }
     const left = B.left + (B.width - w) / 2;
     const top = B.top + (B.height - h) / 2;
-    Object.assign(canvas.style, { left: `${V.left}px`, top: `${V.top}px`, width: `${V.width}px`, height: `${V.height}px` });
-    cadre.x = (left + w / 2 - V.left) / V.width;
-    cadre.sol = (top + 0.86 * h - V.top) / V.height;
-    cadre.hauteur = (0.8 * h) / V.height;
+    Object.assign(poste.canvas.style, { left: `${V.left}px`, top: `${V.top}px`, width: `${V.width}px`, height: `${V.height}px` });
+    poste.cadre.x = (left + w / 2 - V.left) / V.width;
+    poste.cadre.sol = (top + 0.86 * h - V.top) / V.height;
+    poste.cadre.hauteur = (0.8 * h) / V.height;
   }
 
-  const imageDe = (b) => b.querySelector('.carte__visuel img');
-  // Rend son image à une carte (et coupe tout fondu en cours dessus)
-  function rendreImage(b) {
-    if (!b) return;
-    gsap.killTweensOf(imageDe(b));
-    gsap.set(imageDe(b), { opacity: 1 });
-  }
-
-  async function entrer(b) {
-    const mon = ++jeton;
-    // On passe directement d'une carte à l'autre : la précédente retrouve
-    // tout de suite son image (c'était le bug des bouteilles "disparues")
-    if (carte && carte !== b) rendreImage(carte);
-    carte = b;
-    if (!vitrine) {
+  // Crée la scène 3D d'un poste (une seule fois)
+  function preparer(poste) {
+    poste.pret ??= (async () => {
       const { creerVitrine } = await import('../three/vitrine3d.js');
-      vitrine = await creerVitrine(canvas, { sauces: [sauces[0]], cadrage: () => cadre });
-      const bouteille = vitrine.postes[0].bouteille;
-      vitrine.avantRendu = (dt) => {
-        temps += dt;
-        if (carte) caler(); // suit la carte si la page défile
+      poste.vitrine = await creerVitrine(poste.canvas, { sauces: [sauces[0]], cadrage: () => poste.cadre });
+      const bouteille = poste.vitrine.postes[0].bouteille;
+      poste.vitrine.avantRendu = (dt) => {
+        poste.temps += dt;
+        if (poste.carte) caler(poste); // suit la carte si la page défile
+        const h = poste.etat.h;
         // s'avance vers nous : grandit de 12 % depuis le sol (l'image a
         // assez de marge au-dessus pour ne jamais être coupée)
-        bouteille.scale.setScalar(1 + 0.12 * etat.h);
-        bouteille.rotation.y = REPOS + etat.h * (0.45 + Math.sin(temps * 1.4) * 0.12); // pivote un peu
+        bouteille.scale.setScalar(1 + 0.12 * h);
+        bouteille.rotation.y = REPOS + h * (0.45 + Math.sin(poste.temps * 1.4) * 0.12); // pivote un peu
       };
+    })();
+    return poste.pret;
+  }
+  // Dès que la souris approche de la grille, on prépare les deux postes
+  document.querySelector('.grille__liste').addEventListener('pointerenter', () => postes.forEach(preparer), { once: true });
+
+  const imageDe = (b) => b.querySelector('.carte__visuel img');
+
+  async function entrer(b) {
+    // Si cette carte est en train de redescendre, on la fait simplement repartir vers le haut
+    let poste = posteDe.get(b);
+    if (!poste) {
+      // Sinon : un poste libre, ou à défaut celui qui redescend depuis le plus longtemps
+      poste = postes.find((p) => !p.carte) ?? postes.find((p) => p.sortant) ?? postes[0];
+      if (poste.carte) libererImmediatement(poste);
+      poste.carte = b;
+      posteDe.set(b, poste);
     }
-    if (mon !== jeton) return;
+    poste.sortant = false;
+    await preparer(poste);
+    if (poste.carte !== b || poste.sortant) return; // la souris est déjà repartie
     const s = sauces.find((x) => x.id === b.dataset.id);
-    const poste = vitrine.postes[0];
-    if (poste.bouteille.userData.sauce?.id !== s.id) {
-      etat.h = 0;
-      await poste.bouteille.userData.changerSauce(s);
-      poste.refaireReflet();
+    const p3d = poste.vitrine.postes[0];
+    if (p3d.bouteille.userData.sauce?.id !== s.id) {
+      poste.etat.h = 0;
+      await p3d.bouteille.userData.changerSauce(s);
+      p3d.refaireReflet();
+      if (poste.carte !== b || poste.sortant) return;
     }
-    if (mon !== jeton) return;
-    caler();
-    canvas.style.display = 'block';
-    vitrine.cadrer();
-    vitrine.demarrer();
+    caler(poste);
+    poste.canvas.style.display = 'block';
+    poste.vitrine.cadrer();
+    poste.vitrine.demarrer();
     // Fondu image → 3D (une image plus tard, pour que la 3D soit dessinée)
     requestAnimationFrame(() => {
-      if (mon !== jeton) return;
-      gsap.to(imageDe(b), { opacity: 0, duration: 0.15 });
-      gsap.to(canvas, { opacity: 1, duration: 0.15 });
-      gsap.to(etat, { h: 1, duration: 0.8, ease: 'power3.out', overwrite: true });
+      if (poste.carte !== b || poste.sortant) return;
+      gsap.to(imageDe(b), { opacity: 0, duration: 0.12, overwrite: true });
+      gsap.to(poste.canvas, { opacity: 1, duration: 0.12, overwrite: true });
+      gsap.to(poste.etat, { h: 1, duration: 0.9, ease: 'power3.out', overwrite: true });
     });
   }
 
   function sortir(b) {
-    const mon = ++jeton;
-    gsap.to(etat, {
+    const poste = posteDe.get(b);
+    if (!poste) return;
+    poste.sortant = true;
+    // La bouteille redescend en douceur, PUIS l'image reprend sa place
+    gsap.to(poste.etat, {
       h: 0,
-      duration: 0.45,
+      duration: 0.6,
       ease: 'power2.inOut',
       overwrite: true,
-      onComplete: () => {
-        rendreImage(b); // l'image revient TOUJOURS, même si on a survolé une autre carte entre-temps
-        if (mon !== jeton) return;
-        gsap.set(canvas, { opacity: 0 });
-        canvas.style.display = 'none';
-        carte = null;
-      },
+      onComplete: () => poste.sortant && libererImmediatement(poste),
     });
+  }
+
+  // Rend la carte à son image et libère le poste
+  function libererImmediatement(poste) {
+    const b = poste.carte;
+    if (b) {
+      gsap.killTweensOf(imageDe(b));
+      gsap.set(imageDe(b), { opacity: 1 });
+      posteDe.delete(b);
+    }
+    gsap.killTweensOf(poste.etat);
+    gsap.set(poste.canvas, { opacity: 0 });
+    poste.canvas.style.display = 'none';
+    poste.carte = null;
+    poste.sortant = false;
+    poste.etat.h = 0;
   }
 
   boutons.forEach((b) => {

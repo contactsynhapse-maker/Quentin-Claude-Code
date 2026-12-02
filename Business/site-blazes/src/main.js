@@ -23,7 +23,7 @@ import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
 
 const hero = document.querySelector('.hero');
-const canvas = hero.querySelector('.hero__canvas');
+const canvas = document.querySelector('.hero__canvas');
 const mot = hero.querySelector('h1.hero__mot');
 
 // L'utilisateur a-t-il demandé moins d'animations (réglage système) ?
@@ -57,8 +57,9 @@ async function demarrer3D() {
   await document.fonts.ready;
   const { lancerSceneHero } = await import('./hero/scene-hero.js');
   const sauce = sauces.find((s) => s.id === 'everything-toulouse');
-  await lancerSceneHero({ hero, canvas, mot, sauce, animationsReduites });
-  hero.classList.add('est-pret'); // fondu d'apparition du canvas (CSS)
+  await lancerSceneHero({ hero, intro: document.querySelector('.intro'), canvas, mot, sauce, animationsReduites });
+  hero.classList.add('est-pret');
+  canvas.parentElement.classList.add('est-pret'); // fondu d'apparition du canvas (CSS)
 }
 
 /* ---------- 2. Scroll et sections, de haut en bas ---------- */
