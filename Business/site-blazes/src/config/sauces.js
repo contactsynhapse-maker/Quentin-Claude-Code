@@ -1,63 +1,93 @@
 /**
  * sauces.js — ⭐ LA GAMME BLAZES
  * ------------------------------------------------------------------
- * Données relevées sur blazeshotsauces.com le 01/12/2026 (noms, prix,
- * ingrédients, liens). Toutes les bouteilles font 100 ml, à 9,90 €.
- *
- * ⚠️ "piquant" (1 à 5) est une ESTIMATION de notre part, déduite des
- * descriptions ("douce", "forte", "très forte") et du piment utilisé.
- * Le site ne donne pas d'échelle officielle → À FAIRE VALIDER PAR LE
- * CLIENT avant toute mise en ligne.
+ * Données relevées sur blazeshotsauces.com (décembre 2026) : noms,
+ * prix, ingrédients, notes de piquant (x/5 affichées sur la boutique),
+ * liens. Toutes les bouteilles font 100 ml.
  *
  * Le tableau est trié de la plus douce à la plus forte : c'est l'ordre
- * de "l'échelle du piquant" (section 3).
+ * de "la découverte" au scroll.
+ *
+ * Champs visuels (choisis d'après les photos) :
+ *   couleurSauce   teinte du liquide dans la bouteille 3D
+ *   couleurBandeau couleur du bandeau de l'étiquette (et accents)
+ *   bouchon        'noir' (Everything Toulouse) ou 'metal' (les autres)
+ *   visuels        ingrédients détourés qui flottent autour (si dispo)
  * ------------------------------------------------------------------
  */
 const BOUTIQUE = 'https://blazeshotsauces.com/products/';
+const face = (id) => new URL(`../assets/etiquettes/face-${id}.webp`, import.meta.url).href;
+const ingr = (nom) => new URL(`../assets/ingredients/${nom}.webp`, import.meta.url).href;
+
+export const PRIX_BOUTEILLE = 9.9;
+
+// Liens produits (handles Shopify)
+const LIENS = {
+  'holy-fig': 'holy-fig-figue-romarin',
+  'the-must': 'the-must-sauce-piquante-moutarde',
+  'aie-ail-aie': 'ail-aie-ail',
+  'sweat-burn': 'sweat-burn-sauce-piment-habanero-oignon-miel',
+  'carolina-gold': 'carolina-gold-bbq',
+  'mango-mood': 'mango-mood-mangue',
+  'hot-kiss': 'hot-kiss-sauce-piment-habanero-fraise-basilic',
+  'everything-toulouse': 'everything-toulouse',
+  'ginger-kick': 'ginger-kick-gingembre-citron-vert',
+  'aie-ail-aie-forte': 'aie-ail-aie-ail-carolina-reaper',
+  'pear-of-queens': 'pear-of-queens-sauce-piquante-poire-cannelle',
+  'back-to-burn': 'back-to-burn-100-armageddon',
+};
+
 
 export const sauces = [
-  {
-    id: 'sweat-burn',
-    nom: 'Sweat Burn',
-    saveur: 'Oignon & miel',
-    piment: 'Habanero',
-    piquant: 1,
-    phrase: 'La délicate mais avec du répondant !',
-    couleur: '#e9b65a',
-    url: BOUTIQUE + 'sweat-burn-sauce-piment-habanero-oignon-miel',
-  },
-  {
-    id: 'everything-toulouse',
-    nom: 'Everything Toulouse',
-    saveur: 'Pêche & abricot',
-    piment: 'Piment antillais',
-    piquant: 1,
-    phrase: "L'originale, la première, la summer vibes.",
-    couleur: '#f6a46b',
-    url: BOUTIQUE + 'everything-toulouse',
-    ingredients: 'Pêche jaune, abricot, oignon, poivron rouge, piment antillais, citron, vinaigre',
-    // Bouteille 3D : texture de la face avant + couleur de la sauce
-    bouteille: {
-      etiquette: new URL('../assets/bouteille/etiquette-face.webp', import.meta.url).href,
-      couleurSauce: '#d6581a',
-    },
-    // Section 2 (bouteille en tranches). ⚠️ VALEURS FICTIVES : le site
-    // ne donne pas les pourcentages de cette recette.
-    tranches: [
-      { ingredient: 'Pêche', pourcentage: 45, texture: 'peche' },
-      { ingredient: 'Abricot', pourcentage: 35, texture: 'abricot' },
-      { ingredient: 'Piment', pourcentage: 20, texture: 'piment' },
-    ],
-  },
   {
     id: 'holy-fig',
     nom: 'Holy Fig',
     saveur: 'Figue & romarin',
     piment: 'Habanero rouge',
-    piquant: 2,
+    piquant: 1,
     phrase: 'La douce qui se fait entendre !',
-    couleur: '#8e4a6b',
-    url: BOUTIQUE + 'holy-fig-figue-romarin',
+    description: 'La douceur fruitée de la figue, la fraîcheur du romarin et la chaleur franche du habanero rouge. Parfaite avec du chèvre et des noix.',
+    ingredients: 'Figue (43 %), poivron rouge, citron, vinaigre de cidre, agave, habanero rouge, ail, sel, romarin (1 %)',
+    couleurSauce: '#8a3016',
+    couleurBandeau: '#5e2453',
+  },
+  {
+    id: 'the-must',
+    nom: 'The Must',
+    saveur: 'Moutarde & pomme',
+    piment: 'Habanero',
+    piquant: 2,
+    phrase: "La tranchante qui s'affirme !",
+    description: "La moutarde s'installe franche, avec une chaleur pénétrante qui enfle doucement et ne lâche pas. Pour ceux qui veulent du relief.",
+    ingredients: 'Pomme, moutarde (22 %), oignon, eau, vinaigre de cidre, graine de moutarde, habanero (5 %), ail, sel',
+    couleurSauce: '#d9a882',
+    couleurBandeau: '#d9785c',
+  },
+  {
+    id: 'aie-ail-aie',
+    nom: 'Aïe Ail Aïe',
+    saveur: 'Ail confit',
+    piment: 'Habanero jaune',
+    piquant: 2,
+    phrase: 'La ronde qui réveille !',
+    description: "L'ail à l'honneur : généreux, parfumé, légèrement confit, puis réveillé par la chaleur franche du habanero jaune.",
+    ingredients: 'Oignons, citron, ail (9,1 %), échalote, habanero jaune (4,5 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
+    couleurSauce: '#a59d4e',
+    couleurBandeau: '#9a9a9a',
+    visuels: [ingr('ail-1')],
+  },
+  {
+    id: 'sweat-burn',
+    nom: 'Sweat Burn',
+    saveur: 'Oignon & miel',
+    piment: 'Habanero',
+    piquant: 2,
+    phrase: 'La délicate mais avec du répondant !',
+    description: "La rondeur de l'oignon caramélisé et du miel ouvre le bal, puis la moutarde prend le relais. Elle surprend sans brusquer.",
+    ingredients: 'Oignon, vinaigre de cidre, poivron jaune, mini poivron, moutarde, citron, ail…',
+    couleurSauce: '#a2873e',
+    couleurBandeau: '#c39a4a',
+    visuels: [ingr('sweat-burn-1'), ingr('sweat-burn-2')],
   },
   {
     id: 'carolina-gold',
@@ -66,48 +96,54 @@ export const sauces = [
     piment: 'Carolina Reaper',
     piquant: 2,
     phrase: 'La BBQ qui change les règles !',
-    couleur: '#e0a526',
-    url: BOUTIQUE + 'carolina-gold-bbq',
+    description: 'Une BBQ moutarde à la mode de Caroline du Sud : attaque franche, légèrement sucrée, relevée au Carolina Reaper.',
+    ingredients: "Vinaigre de cidre (53 %), oignons, sirop d'érable, moutarde, ail, Carolina Reaper (1,2 %), sel, poivre",
+    couleurSauce: '#bfa76c',
+    couleurBandeau: '#d4b43c',
   },
   {
     id: 'mango-mood',
     nom: 'Mango Mood',
     saveur: 'Mangue',
     piment: 'Habanero jaune',
-    piquant: 3, // le site l'étiquette "Moyen"
+    piquant: 3,
     phrase: 'La mangue qui a du répondant !',
-    couleur: '#ffb320',
-    url: BOUTIQUE + 'mango-mood-mangue',
-  },
-  {
-    id: 'aie-ail-aie',
-    nom: 'Aïe Ail Aïe',
-    saveur: 'Ail confit',
-    piment: 'Habanero jaune',
-    piquant: 3,
-    phrase: 'La ronde qui réveille !',
-    couleur: '#d9c08a',
-    url: BOUTIQUE + 'ail-aie-ail',
-  },
-  {
-    id: 'the-must',
-    nom: 'The Must',
-    saveur: 'Moutarde & pomme',
-    piment: 'Habanero',
-    piquant: 3,
-    phrase: "La tranchante qui s'affirme !",
-    couleur: '#c9a227',
-    url: BOUTIQUE + 'the-must-sauce-piquante-moutarde',
+    description: 'La douceur juteuse de la mangue, la puissance éclatante du habanero jaune et une pointe de citron. Direction les tropiques.',
+    ingredients: 'Mangue (47,8 %), poivron jaune, citron, habanero jaune (10,6 %), vinaigre de cidre, agave, ail, sel',
+    couleurSauce: '#efa012',
+    couleurBandeau: '#e2ab2c',
   },
   {
     id: 'hot-kiss',
     nom: 'Hot Kiss',
     saveur: 'Fraise & basilic',
     piment: 'Habanero rouge',
-    piquant: 4,
+    piquant: 3,
     phrase: 'Un twist fruité, un shot de fraîcheur.',
-    couleur: '#e5394d',
-    url: BOUTIQUE + 'hot-kiss-sauce-piment-habanero-fraise-basilic',
+    description: 'La douceur de la fraise, la fraîcheur du basilic et une belle montée en chaleur. À tester, à adorer, à vider (très) vite.',
+    ingredients: 'Fraise (47 %), poivron rouge, vinaigre de cidre, habanero rouge, citron, basilic (2 %), ail, sel, miel',
+    couleurSauce: '#7a2914',
+    couleurBandeau: '#c42a2e',
+    visuels: [2, 3, 4, 7, 8, 6].map((n) => ingr(`hot-kiss-${n}`)),
+  },
+  {
+    id: 'everything-toulouse',
+    nom: 'Everything Toulouse',
+    saveur: 'Pêche & abricot',
+    piment: 'Piment antillais',
+    piquant: 3,
+    phrase: "L'originale, la première, la summer vibes.",
+    description: 'La fraîcheur fruitée de la pêche et de l’abricot, une acidité parfaitement dosée et un piment qui arrive en douceur.',
+    ingredients: 'Pêche jaune, abricot, oignon, poivron rouge, piment antillais, citron, vinaigre',
+    couleurSauce: '#d6581a',
+    couleurBandeau: '#e05a33',
+    bouchon: 'noir',
+    // Bouteille en tranches (section 2). ⚠️ VALEURS FICTIVES.
+    tranches: [
+      { ingredient: 'Pêche', pourcentage: 45 },
+      { ingredient: 'Abricot', pourcentage: 35 },
+      { ingredient: 'Piment', pourcentage: 20 },
+    ],
   },
   {
     id: 'ginger-kick',
@@ -116,8 +152,10 @@ export const sauces = [
     piment: 'Habanero jaune',
     piquant: 4,
     phrase: 'La fraîche qui pique !',
-    couleur: '#9cc53b',
-    url: BOUTIQUE + 'ginger-kick-gingembre-citron-vert',
+    description: 'Le gingembre frappe d’abord, le citron vert apporte une fraîcheur éclatante, puis le habanero installe une chaleur franche.',
+    ingredients: 'Oignon, poivron jaune, habanero jaune (17 %), citron jaune, gingembre (16 %), citron vert bio (8 %), vinaigre de cidre, sel, poivre vert',
+    couleurSauce: '#8c7826',
+    couleurBandeau: '#b4b53a',
   },
   {
     id: 'aie-ail-aie-forte',
@@ -126,8 +164,11 @@ export const sauces = [
     piment: 'Carolina Reaper',
     piquant: 4,
     phrase: 'La ronde qui réveille… en plus fort.',
-    couleur: '#c98f4a',
-    url: BOUTIQUE + 'aie-ail-aie-ail-carolina-reaper',
+    description: "La recette à l'ail confit, relevée au Carolina Reaper et au habanero jaune. Quand ça claque, mais avec élégance.",
+    ingredients: 'Oignons, citron, ail (11 %), échalote, habanero jaune (4,7 %), Carolina Reaper (2,7 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
+    couleurSauce: '#a0964a',
+    couleurBandeau: '#9a9a9a',
+    visuels: [ingr('ail-1')],
   },
   {
     id: 'pear-of-queens',
@@ -136,8 +177,10 @@ export const sauces = [
     piment: 'Carolina Reaper',
     piquant: 4,
     phrase: 'La surprenante qui passe partout !',
-    couleur: '#c7b44a',
-    url: BOUTIQUE + 'pear-of-queens-sauce-piquante-poire-cannelle',
+    description: 'La douceur juteuse de la poire, une note chaude de cannelle, puis le Carolina Reaper fait monter la chaleur. Même en dessert.',
+    ingredients: 'Poire (54 %), poivron jaune, oignon, vinaigre de cidre, citron, Carolina Reaper (3,9 %), ail, sel, cannelle (0,4 %)',
+    couleurSauce: '#b09b3e',
+    couleurBandeau: '#a6c27c',
   },
   {
     id: 'back-to-burn',
@@ -146,30 +189,50 @@ export const sauces = [
     piment: 'Armageddon',
     piquant: 5,
     phrase: "La redoutable, l'inarrêtable, l'Armageddon.",
-    couleur: '#b3121b',
-    url: BOUTIQUE + 'back-to-burn-100-armageddon',
+    description: 'Une intensité brute, 100 % piment Armageddon : une montée de chaleur immédiate et totale, réservée aux amateurs de sensations extrêmes.',
+    ingredients: 'Poivron jaune, oignon, échalote, citron, Armageddon, vinaigre de cidre, miel…',
+    couleurSauce: '#ae4d1b',
+    couleurBandeau: '#3c3592',
   },
-];
+].map((s) => ({
+  bouchon: 'metal',
+  visuels: [],
+  prix: PRIX_BOUTEILLE,
+  face: face(s.id),
+  url: BOUTIQUE + LIENS[s.id],
+  ...s,
+}));
 
-// Les autres produits, pour la section "Conversion" (section 4)
-export const autresProduits = {
-  coffret: {
-    nom: 'Coffret The French Ones',
-    description: '4 sauces de 100 ml au choix, dans un écrin kraft prêt à offrir.',
-    prix: 37.9,
-    url: BOUTIQUE + 'coffret-the-french-ones-4-sauces-piquantes-au-choix',
-  },
-  personnalisee: {
-    nom: 'Sauce personnalisée',
-    description: 'Ta recette, ton intensité (Doux ou Level up), ton étiquette.',
-    prix: 17.9,
-    url: BOUTIQUE + 'sauce-personnalisable-artisanale',
-  },
-  carteCadeau: {
-    nom: 'Carte cadeau',
-    description: '25 €, 50 € ou 100 €, valable à vie.',
-    url: BOUTIQUE + 'carte-cadeaux-blazes-hot-sauces',
-  },
+export const parId = (id) => sauces.find((s) => s.id === id);
+
+// Les autres produits
+export const coffret = {
+  nom: 'The French Ones',
+  slogan: 'Fait pour s’enflammer !',
+  description: '4 sauces de 100 ml au choix, fabriquées à Toulouse, dans un écrin en carton kraft prêt à offrir. Tu peux même prendre plusieurs fois ta préférée.',
+  prix: 37.9,
+  url: BOUTIQUE + 'coffret-the-french-ones-4-sauces-piquantes-au-choix',
+  photo: new URL('../assets/marque/coffret-face.webp', import.meta.url).href,
 };
 
-export const PRIX_BOUTEILLE = 9.9;
+export const personnalisee = {
+  nom: 'Sauce personnalisée',
+  prix: 17.9,
+  url: BOUTIQUE + 'sauce-personnalisable-artisanale',
+  intensites: ['Doux', 'Level up'],
+  // Saveurs proposées sur la boutique, avec la teinte de sauce correspondante
+  saveurs: [
+    { nom: 'Moutarde', ingredients: 'habanero, moutarde', couleur: '#d9a882' },
+    { nom: 'Ail', ingredients: 'habanero, ail', couleur: '#a59d4e' },
+    { nom: 'Oignons & Miel', ingredients: 'habanero, oignon, miel', couleur: '#a2873e' },
+    { nom: 'Gingembre & citron vert', ingredients: 'habanero, gingembre, citron vert', couleur: '#8c7826' },
+    { nom: 'Fraise & basilic', ingredients: 'habanero, fraise, basilic', couleur: '#7a2914' },
+  ],
+  etiquette: new URL('../assets/etiquettes/etiquette-perso.webp', import.meta.url).href,
+};
+
+export const carteCadeau = {
+  nom: 'Carte cadeau',
+  description: '25 €, 50 € ou 100 €, valable à vie.',
+  url: BOUTIQUE + 'carte-cadeaux-blazes-hot-sauces',
+};

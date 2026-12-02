@@ -25,12 +25,15 @@
   <body>
     <!-- ============ EN-TÊTE ============ -->
     <header class="entete">
-      <!-- Placeholder du logo : à remplacer par le SVG officiel -->
-      <a class="entete__logo" href="#accueil" aria-label="Blazes, retour à l'accueil">Blazes</a>
+      <!-- Le logo officiel Blazes (récupéré sur leur site) -->
+      <a class="entete__logo" href="#accueil" aria-label="Blazes Hot Sauces, retour à l'accueil">
+        <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" />
+      </a>
       <nav class="entete__nav" aria-label="Navigation principale">
-        <a href="#sauces">Les sauces</a>
-        <a href="#coffrets">Coffrets</a>
-        <a href="#animations">Animations</a>
+        <a href="#gamme">La gamme</a>
+        <a href="#coffret">Coffret</a>
+        <a href="#personnaliser">Personnaliser</a>
+        <a href="#contact">Contact</a>
       </nav>
       <a class="bouton bouton--accent" href="https://blazeshotsauces.com/collections/all">Boutique</a>
     </header>
@@ -61,7 +64,7 @@
         </div>
 
         <!-- La scène 3D (remplie par JavaScript). aria-hidden : purement visuel. -->
-        <canvas class="hero__canvas" aria-hidden="true"></canvas>
+        <div class="hero__scene3d"><canvas class="hero__canvas" aria-hidden="true"></canvas></div>
 
         <div class="hero__bas">
           <p class="hero__accroche">Sauces piquantes artisanales — Toulouse</p>
@@ -72,14 +75,188 @@
         </div>
       </section>
 
-      <!-- ============ SECTION 2 · DANS LA BOUTEILLE (provisoire) ============
-           Prochaine étape : la bouteille s'ouvre en trois tranches. -->
-      <section class="suite" id="sauces" aria-labelledby="suite-titre">
-        <p class="surtitre">Dans la bouteille</p>
-        <h2 class="suite__titre" id="suite-titre">Pêche, abricot,<br />piment.</h2>
-        <p class="suite__texte">Section en construction : la bouteille va s'ouvrir en trois tranches.</p>
+      <!-- ============ SECTION 2 · L'ORIGINALE ============
+           (Plus tard : la bouteille s'ouvrira en 3 tranches ici.) -->
+      <section class="intro" id="sauces" aria-labelledby="intro-titre">
+        <p class="surtitre revele">Everything Toulouse · l'originale</p>
+        <h2 class="intro__titre revele" id="intro-titre">Pêche, abricot,<br />piment.</h2>
+        <div class="intro__colonne">
+          <p class="intro__texte revele">
+            La première recette Blazes, la summer vibes. La fraîcheur fruitée de la pêche et de l'abricot,
+            une acidité parfaitement dosée, et un piment antillais qui arrive en douceur.
+          </p>
+          <p class="intro__texte intro__texte--doux revele">
+            Toutes nos sauces sont préparées à la main, en petites séries, à Toulouse.
+          </p>
+          <a class="lien-fleche revele" href="#gamme">Découvrir les 12 sauces <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <!-- ============ SECTION 3 · LA DÉCOUVERTE DE LA GAMME ============
+           Section épinglée : le scroll fait défiler les sauces une par
+           une, de la plus douce à la plus forte (règle 70 % mouvement /
+           30 % pause). Les fiches sont du vrai HTML (générées depuis
+           sauces.js par vite.config.js). -->
+      <section class="decouverte" id="gamme" aria-labelledby="decouverte-titre">
+        <div class="decouverte__ecran">
+          <div class="decouverte__ingredients decouverte__ingredients--arriere" aria-hidden="true"></div>
+          <canvas class="decouverte__canvas" aria-hidden="true"></canvas>
+          <div class="decouverte__ingredients decouverte__ingredients--avant" aria-hidden="true"></div>
+
+          <div class="decouverte__entete">
+            <h2 class="surtitre" id="decouverte-titre">La gamme<span class="ordi-seulement"> · de la plus douce à la plus forte</span></h2>
+            <p class="decouverte__compteur" aria-hidden="true"><span class="decouverte__numero">01</span> / 12</p>
+          </div>
+
+          <div class="decouverte__fiches"><!--FICHES-->
+          </div>
+
+          <div class="jauge" aria-hidden="true">
+            <span class="jauge__libelle">Piquant</span>
+            <span class="jauge__rail"><span class="jauge__niveau"></span></span>
+            <span class="jauge__valeur">1</span>
+          </div>
+          <a class="decouverte__passer" href="#toute-la-gamme">Passer <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <!-- ============ SECTION 4 · TOUTE LA GAMME (vue d'ensemble) ============ -->
+      <section class="grille" id="toute-la-gamme" aria-labelledby="grille-titre">
+        <div class="grille__entete">
+          <p class="surtitre revele">Vue d'ensemble</p>
+          <h2 class="grille__titre revele" id="grille-titre">Toute la gamme</h2>
+          <p class="grille__texte revele">12 sauces, 100 ml, 9,90 €. Clique sur une bouteille pour la découvrir.</p>
+        </div>
+        <ul class="grille__liste"><!--CARTES-->
+        </ul>
+      </section>
+
+      <!-- Fiche détaillée (fenêtre) ouverte au clic sur une bouteille -->
+      <dialog class="detail" aria-labelledby="detail-nom">
+        <button class="detail__fermer" type="button" aria-label="Fermer">×</button>
+        <div class="detail__visuel"><img alt="" width="600" height="1100" /></div>
+        <div class="detail__infos">
+          <p class="fiche__saveur detail__saveur"></p>
+          <h3 class="detail__nom" id="detail-nom"></h3>
+          <p class="fiche__phrase detail__phrase"></p>
+          <p class="detail__description"></p>
+          <p class="detail__ingredients"></p>
+          <div class="detail__piquant"></div>
+          <div class="fiche__achat">
+            <span class="fiche__prix detail__prix"></span>
+            <a class="bouton bouton--accent detail__lien" href="#">Ajouter au panier</a>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- ============ SECTION 5 · LE COFFRET (nouveauté) ============ -->
+      <section class="coffret" id="coffret" aria-labelledby="coffret-titre">
+        <div class="coffret__texte">
+          <p class="etiquette-nouveau revele">Nouveauté</p>
+          <h2 class="coffret__titre revele" id="coffret-titre">The French Ones</h2>
+          <p class="coffret__slogan revele">« Fait pour s'enflammer ! »</p>
+          <p class="coffret__description revele">
+            4 sauces de 100 ml au choix, dans un écrin en carton kraft prêt à offrir. Tu peux même prendre plusieurs fois ta préférée.
+          </p>
+          <p class="coffret__consigne revele">Compose ton coffret : choisis 4 sauces ci-dessous.</p>
+          <ul class="coffret__choix" aria-label="Choisir les sauces du coffret"></ul>
+          <div class="coffret__achat revele">
+            <span class="fiche__prix">37,90 €</span>
+            <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/coffret-the-french-ones-4-sauces-piquantes-au-choix">Commander le coffret</a>
+          </div>
+        </div>
+        <div class="coffret__boite" aria-live="polite">
+          <div class="boite">
+            <p class="boite__slogan">« Fait pour s'enflammer ! »</p>
+            <p class="boite__titre">The French <em>Ones !</em></p>
+            <div class="boite__fenetres">
+              <button class="boite__fenetre" type="button" aria-label="Emplacement 1 (vide)"></button>
+              <button class="boite__fenetre" type="button" aria-label="Emplacement 2 (vide)"></button>
+              <button class="boite__fenetre" type="button" aria-label="Emplacement 3 (vide)"></button>
+              <button class="boite__fenetre" type="button" aria-label="Emplacement 4 (vide)"></button>
+            </div>
+            <p class="boite__signature">by <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes" width="640" height="234" /></p>
+          </div>
+          <p class="coffret__compte"><span class="coffret__nombre">0</span> / 4</p>
+        </div>
+      </section>
+
+      <!-- ============ SECTION 6 · LA SAUCE PERSONNALISÉE ============ -->
+      <section class="perso" id="personnaliser" aria-labelledby="perso-titre">
+        <div class="perso__scene">
+          <canvas class="perso__canvas" aria-hidden="true"></canvas>
+        </div>
+        <div class="perso__texte">
+          <p class="surtitre revele">Sauce personnalisée · 17,90 €</p>
+          <h2 class="perso__titre revele" id="perso-titre">Ta sauce.<br />Ton étiquette.</h2>
+          <p class="perso__description revele">
+            Anniversaire, mariage, cadeau d'invités ou d'entreprise : compose ta recette et ton étiquette,
+            on la prépare à la main, rien que pour toi. Essaie, l'étiquette change en direct.
+          </p>
+          <form class="perso__formulaire" onsubmit="return false">
+            <label class="champ">
+              <span class="champ__libelle">Ton nom</span>
+              <input name="nom" type="text" maxlength="18" placeholder="Ton nom" autocomplete="off" />
+            </label>
+            <label class="champ">
+              <span class="champ__libelle">Ton texte sur mesure</span>
+              <input name="texte" type="text" maxlength="60" placeholder="Pour les 30 ans de Léa !" autocomplete="off" />
+            </label>
+            <fieldset class="choix">
+              <legend class="champ__libelle">Intensité</legend>
+              <label><input type="radio" name="intensite" value="Doux" checked /><span>Doux</span></label>
+              <label><input type="radio" name="intensite" value="Level up" /><span>Level up</span></label>
+            </fieldset>
+            <fieldset class="choix choix--saveurs">
+              <legend class="champ__libelle">Saveur</legend>
+            </fieldset>
+          </form>
+          <div class="fiche__achat revele">
+            <span class="fiche__prix">17,90 €</span>
+            <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/sauce-personnalisable-artisanale">Créer ma sauce</a>
+          </div>
+        </div>
       </section>
     </main>
+
+    <!-- ============ PIED DE PAGE · CONTACT ============ -->
+    <footer class="pied" id="contact">
+      <div class="pied__haut">
+        <div class="pied__marque">
+          <img class="pied__logo" src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" loading="lazy" />
+          <p class="pied__accroche">Sauces piquantes artisanales, fruit et piment, fabriquées à Toulouse par un couple franco-américain.</p>
+        </div>
+        <nav class="pied__colonne" aria-label="Boutique">
+          <p class="pied__titre">Boutique</p>
+          <a href="https://blazeshotsauces.com/collections/all">Toutes les sauces</a>
+          <a href="https://blazeshotsauces.com/products/coffret-the-french-ones-4-sauces-piquantes-au-choix">Coffret The French Ones</a>
+          <a href="https://blazeshotsauces.com/products/sauce-personnalisable-artisanale">Sauce personnalisée</a>
+          <a href="https://blazeshotsauces.com/products/carte-cadeaux-blazes-hot-sauces">Carte cadeau</a>
+        </nav>
+        <nav class="pied__colonne" aria-label="Animations">
+          <p class="pied__titre">Animations</p>
+          <a href="https://blazeshotsauces.com/pages/animation-prestation-mariage">Mariages, EVG / EVJF, anniversaires</a>
+          <a href="https://blazeshotsauces.com/pages/animation-prestation-entreprise-team-building">Entreprises &amp; team building</a>
+        </nav>
+        <div class="pied__colonne">
+          <p class="pied__titre">Contact</p>
+          <a href="mailto:contact@blazeshotsauces.com">contact@blazeshotsauces.com</a>
+          <address>Blazes<br />17 rue de l'Eden<br />31180 Rouffiac-Tolosan</address>
+          <p class="pied__reseaux">
+            <a href="https://www.instagram.com/blazes_hotsauces">Instagram</a>
+            <a href="https://www.tiktok.com/@blazes.hot.sauces">TikTok</a>
+          </p>
+        </div>
+      </div>
+      <p class="pied__mot" aria-hidden="true">Blazes</p>
+      <div class="pied__bas">
+        <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse</p>
+        <p>Maquette de démonstration, non officielle.</p>
+      </div>
+    </footer>
+
+    <!-- Bouton "retour en haut", toujours accessible une fois le hero passé -->
+    <a class="retour-haut" href="#accueil" aria-label="Retour en haut de la page"><span aria-hidden="true">↑</span></a>
 
     <!-- Barre de progression fine, toujours visible en bas de l'écran -->
     <div class="progression" aria-hidden="true"><div class="progression__barre"></div></div>

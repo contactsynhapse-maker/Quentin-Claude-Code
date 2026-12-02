@@ -23,35 +23,37 @@ puis ouvre sur le téléphone l'adresse « Network » affichée (ex. `http://192
 
 ## Où modifier quoi
 
-| Je veux changer…                          | Fichier                                              |
-| ----------------------------------------- | ---------------------------------------------------- |
-| Couleurs, polices, marges                 | `src/styles/base.css` (variables `:root`)            |
-| Taille / position du mot BLAZES, reflet   | `src/styles/hero.css` (`--sol`, `--largeur-mot`)     |
-| Taille de la bouteille, vitesse de rotation | `src/hero/scene-hero.js` (constantes en haut)      |
-| Durée / easing de la transition au scroll | `src/hero/transition.js`                             |
-| Forme de la bouteille (profil mesuré)     | `src/three/bouteille.js` (`MESURES`, `profilVerre`)  |
-| Nom, liens, Instagram                     | `src/config/marque.js`                               |
-| Les sauces (noms, prix, liens, couleurs)  | `src/config/sauces.js`                               |
-| Textes lus par Google                     | `index.html`                                         |
+| Je veux changer…                                   | Fichier                                               |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| Les sauces (textes, prix, piquant, couleurs, liens) | `src/config/sauces.js` ⭐                             |
+| Couleurs, polices, marges                          | `src/styles/base.css` (variables `:root`)             |
+| Styles des sections                                | `src/styles/hero.css`, `src/styles/sections.css`      |
+| Hero : taille de la bouteille, oscillation         | `src/hero/scene-hero.js` (constantes en haut)         |
+| Transition du premier scroll                       | `src/hero/transition.js`                              |
+| Découverte de la gamme (règle 70/30, fonds)        | `src/sections/decouverte.js`                          |
+| Grille + fiche détaillée                           | `src/sections/grille.js`                              |
+| Coffret à composer                                 | `src/sections/coffret.js`                             |
+| Sauce personnalisée (étiquette en direct)          | `src/sections/perso.js`                               |
+| Étiquettes complètes (3 panneaux)                  | `src/three/etiquettes.js`                             |
+| Forme de la bouteille                              | `src/three/bouteille.js`                              |
+| Textes lus par Google                              | `index.html` (+ fiches générées par `vite.config.js`) |
 
-## Direction artistique
+## Les images
 
-- 3 couleurs : fond `#F4F1EC`, encre `#111`, accent rouge piment `#D7261E` (boutons, jauge, détails seulement).
-- Display : **Anton** (BLAZES). Texte : **Inter Tight**. Polices auto-hébergées (RGPD).
-- Grain léger sur toute la page, ombres douces, uniquement photo réelle ou 3D réaliste.
+- `npm run assets` : à partir des photos du site (`assets-sources/site/`), découpe les 12 faces
+  d'étiquette, le logo, l'étiquette personnalisable et les ingrédients détourés (fraises, basilic…).
+- `npm run rendus` : « photographie » chaque bouteille 3D → `public/bouteilles/*.webp`
+  (images de la grille et du coffret). Sur ton Mac, lance d'abord une fois `npx playwright install chromium`.
+- `npm run optimiser:glb` : compresse des modèles 3D de fruits (Draco + WebP), quand on en aura.
 
-## Assets
+## Structure de la page
 
-- **Étiquette** : `npm run etiquette` découpe la face avant dans `assets-sources/photo-everything-toulouse.webp`
-  → `src/assets/bouteille/etiquette-face.webp`. ⚠️ Provisoire : à remplacer par le fichier d'impression du client.
-- **Fruits 3D** : dépose les `.glb` bruts dans `assets-sources/glb/`, puis `npm run optimiser:glb`
-  (compression Draco + textures WebP 1024 px) → `public/modeles/`.
-
-## Avancement
-
-- [x] Installation (Vite, GSAP, Lenis, Three.js)
-- [x] Hero v2 épuré : BLAZES + bouteille 3D (LatheGeometry, corps carré arrondi, étiquette texturée),
-      reflet sur sol brillant, rotation lente, parallaxe souris, intro du mot
-- [x] Transition au premier scroll : hero épinglé, BLA/ZES s'écartent, la caméra s'approche
-      de la bouteille (Lenis + ScrollTrigger, timeline "scrubbée"), barre de progression
-- [ ] Bouteille en 3 tranches · Échelle du piquant · Conversion · Finitions
+1. **Hero** : BLAZES + bouteille Everything Toulouse en 3D (oscillation, parallaxe, reflet).
+2. **Transition** : BLA / ZES s'écartent, la caméra s'approche, la bouteille s'efface.
+3. **L'originale** : texte Everything Toulouse.
+4. **La gamme** : 12 sauces au scroll, de la plus douce à la plus forte (règle 70/30, fond qui
+   chauffe jusqu'au rouge braise, jauge, ingrédients qui éclatent).
+5. **Toute la gamme** : grille ; au clic la bouteille s'avance et la fiche s'ouvre.
+6. **Coffret The French Ones** (nouveauté) : on compose son coffret de 4 sauces.
+7. **Sauce personnalisée** : on tape son nom / son texte, l'étiquette 3D change en direct.
+8. **Pied de page** : contact, adresse, réseaux.

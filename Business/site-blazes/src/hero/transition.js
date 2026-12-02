@@ -43,7 +43,7 @@ export function creerTransitionHero(hero) {
     scrollTrigger: {
       trigger: hero,
       start: 'top top', // commence quand le haut du hero touche le haut de l'écran
-      end: '+=150%', // dure 1,5 hauteur d'écran de scroll
+      end: '+=170%', // dure 1,7 hauteur d'écran de scroll
       pin: true, // le hero reste fixe pendant ce temps
       scrub: 0.8, // la timeline suit le scroll, avec 0,8 s de "lissage"
       invalidateOnRefresh: true, // recalcule les distances au redimensionnement
@@ -55,7 +55,10 @@ export function creerTransitionHero(hero) {
     .to(gauches, { x: versGauche, duration: 1, ease: 'power2.in' }, 0)
     .to(droites, { x: versDroite, duration: 1, ease: 'power2.in' }, 0)
     // La caméra : douce au départ et à l'arrivée (power2.inOut)
-    .to(etat, { progressionHero: 1, duration: 1, ease: 'power2.inOut' }, 0);
+    .to(etat, { progressionHero: 1, duration: 1, ease: 'power2.inOut' }, 0)
+    // Pour finir, la bouteille s'efface en douceur (avec son reflet)
+    // avant que la section suivante n'arrive : plus de reflet "coupé".
+    .to('.hero__scene3d', { autoAlpha: 0, y: -40, duration: 0.22, ease: 'power1.in' }, 0.93);
 
   return tl;
 }

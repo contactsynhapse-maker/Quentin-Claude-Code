@@ -21,6 +21,7 @@
  * ------------------------------------------------------------------
  */
 import * as THREE from 'three';
+import { creerTextureEtiquette } from './etiquettes.js';
 
 /* ---------- 1. Mesures (relevées sur la photo) ---------- */
 export const MESURES = {
@@ -112,94 +113,42 @@ function deformerEnCarre(geo) {
 // Crée une géométrie "tour de potier" + déformation carrée.
 // phiStart = π : la couture (u = 0) est à l'ARRIÈRE et le centre de la
 // face avant est à u = 0,5.
-function tour(points) {
+function tour(points, phiDebut = Math.PI, phiLongueur = Math.PI * 2, segments = SEGMENTS) {
   const geo = new THREE.LatheGeometry(
     points.map(([r, y]) => new THREE.Vector2(r, y)),
-    SEGMENTS,
-    Math.PI
+    segments,
+    phiDebut,
+    phiLongueur
   );
   deformerEnCarre(geo);
   return geo;
 }
 
 /* ---------- 4. L'étiquette ---------- */
+// L'étiquette couvre 3 faces sur 4 (gauche, avant, droite) : de l'angle
+// arrière gauche (225°) à l'angle arrière droit, soit 270°. Le dos reste
+// en verre nu.
+const SEGMENTS_ETIQUETTE = (SEGMENTS * 3) / 4;
+
 // Recalcule les coordonnées de texture (UV) "à la longueur" : sans ça,
 // l'image serait étirée vers les angles du carré (l'angle de rotation
-// n'avance pas à vitesse constante le long d'une face plate).
-function uvALaLongueur(geo, anneaux) {
+// n'avance pas à vitesse constante le long d'une face plate). Résultat :
+// chaque face reçoit exactement un tiers de l'image.
+function uvALaLongueur(geo, parAnneau, segments) {
   const pos = geo.attributes.position;
   const uv = geo.attributes.uv;
-  const parAnneau = anneaux; // nombre de points sur un profil
   for (let j = 0; j < parAnneau; j++) {
     let total = 0;
     const cumul = [0];
-    for (let i = 1; i <= SEGMENTS; i++) {
+    for (let i = 1; i <= segments; i++) {
       const a = (i - 1) * parAnneau + j;
       const b = i * parAnneau + j;
       total += Math.hypot(pos.getX(b) - pos.getX(a), pos.getZ(b) - pos.getZ(a));
       cumul.push(total);
     }
-    for (let i = 0; i <= SEGMENTS; i++) uv.setX(i * parAnneau + j, cumul[i] / total);
+    for (let i = 0; i <= segments; i++) uv.setX(i * parAnneau + j, cumul[i] / total);
   }
   uv.needsUpdate = true;
-}
-
-// Fabrique la texture complète de l'étiquette (tout le tour de la
-// bouteille) dans un <canvas> : la face avant vient de la photo, les
-// côtés et le dos sont "imprimés" en code (textes réels du site).
-async function textureEtiquette(urlFace, sauce, renderer, hauteDefinition) {
-  // Haute définition (ordinateur) : face avant à 1024 × 2048 px.
-  // Téléphone : moitié moins (4× moins de mémoire graphique).
-  const L = hauteDefinition ? 4096 : 2048;
-  const H = L / 2;
-  const k = L / 2048; // facteur d'échelle des textes des côtés
-  const cv = document.createElement('canvas');
-  cv.width = L;
-  cv.height = H;
-  const ctx = cv.getContext('2d');
-
-  // Fond papier (couleur mesurée sur la photo corrigée)
-  ctx.fillStyle = '#edeae4';
-  ctx.fillRect(0, 0, L, H);
-
-  // Face avant : centrée sur u = 0,5, elle occupe 1/4 du tour
-  const img = new Image();
-  img.src = urlFace;
-  await img.decode();
-  ctx.drawImage(img, L * 0.375, 0, L * 0.25, H);
-
-  // Textes des côtés, tournés à 90° comme sur une vraie étiquette
-  const rouge = '#b8342a';
-  const encre = '#2a2626';
-  function cote(cx, lignes) {
-    ctx.save();
-    ctx.translate(cx, H / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    lignes.forEach(([texte, police, couleur, dy]) => {
-      ctx.font = police;
-      ctx.fillStyle = couleur;
-      ctx.fillText(texte, 0, dy);
-    });
-    ctx.restore();
-  }
-  // côté droit (u ≈ 0,75)
-  cote(L * 0.75, [
-    [sauce.nom.toUpperCase(), `600 ${46 * k}px "Inter Tight Variable", sans-serif`, rouge, -30 * k],
-    ['Sauce piquante artisanale · 100 ml', `400 ${30 * k}px "Inter Tight Variable", sans-serif`, encre, 25 * k],
-    ['Fabriquée à Toulouse', `400 ${30 * k}px "Inter Tight Variable", sans-serif`, encre, 70 * k],
-  ]);
-  // côté gauche (u ≈ 0,25)
-  cote(L * 0.25, [
-    ['Ingrédients', `600 ${34 * k}px "Inter Tight Variable", sans-serif`, rouge, -40 * k],
-    [sauce.ingredients ?? '', `400 ${26 * k}px "Inter Tight Variable", sans-serif`, encre, 5 * k],
-    ['blazeshotsauces.com', `400 ${26 * k}px "Inter Tight Variable", sans-serif`, encre, 55 * k],
-  ]);
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; // couleurs "écran" correctes
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); // net même de biais
-  return tex;
 }
 
 /* ---------- 5. Petites textures générées ---------- */
@@ -317,50 +266,84 @@ function textureStries() {
   return tex;
 }
 
-/* ---------- 6. Assemblage ---------- */
+/* ---------- 6. Matériaux des bouchons ---------- */
+// Everything Toulouse a un bouchon noir en plastique satiné ; les autres
+// sauces un bouchon en aluminium (métal brossé, reflets doux).
+function materiauBouchon(type) {
+  return type === 'noir'
+    ? new THREE.MeshPhysicalMaterial({
+        color: 0x161514,
+        roughness: 0.58,
+        specularIntensity: 0.55,
+        normalMap: textureStries(),
+        normalScale: new THREE.Vector2(0.5, 0.5),
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xc9c8c4,
+        metalness: 1,
+        roughness: 0.34,
+        normalMap: textureStries(),
+        normalScale: new THREE.Vector2(0.35, 0.35),
+      });
+}
+
+/* ---------- 7. Assemblage ---------- */
 /**
- * @param {object} sauce      une entrée de config/sauces.js
+ * @param {object} sauce      une entrée de config/sauces.js (ou null si perso)
  * @param {THREE.WebGLRenderer} renderer
- * @param {{hauteDefinition?: boolean}} options  false sur téléphone
- * @returns {Promise<THREE.Group>} la bouteille, posée sur le sol (y = 0)
+ * @param {object} options
+ *   hauteDefinition : false sur téléphone (textures plus légères)
+ *   perso           : { nom, texte, ingredients, couleur } pour la sauce personnalisée
+ * @returns {Promise<THREE.Group>} la bouteille, posée sur le sol (y = 0).
+ *   groupe.userData.changerSauce(sauce)  → change étiquette, sauce, bouchon
+ *   groupe.userData.changerPerso(perso)  → réimprime l'étiquette perso
  */
-export async function creerBouteille(sauce, renderer, { hauteDefinition = true } = {}) {
+export async function creerBouteille(sauce, renderer, { hauteDefinition = true, perso = null } = {}) {
   const groupe = new THREE.Group();
   groupe.name = 'bouteille';
+  const couleurInitiale = perso?.couleur ?? sauce.couleurSauce;
 
   // a) La sauce : une purée de fruits, donc MATE (peu de reflets : c'est
   //    le verre qui brille, pas la sauce), avec des morceaux en relief.
   //    Un léger "emissive" imite la lumière qui traverse la purée et
-  //    ressort orangée (diffusion), comme sur la photo.
-  const pulpe = texturesPulpe(sauce.bouteille.couleurSauce);
-  const sauceMesh = new THREE.Mesh(
-    tour(profilSauce()),
-    new THREE.MeshPhysicalMaterial({
-      map: pulpe.map,
-      bumpMap: pulpe.bumpMap,
-      bumpScale: 1.2,
-      roughness: 0.72,
-      specularIntensity: 0.3,
-      envMapIntensity: 0.5,
-      emissive: new THREE.Color(sauce.bouteille.couleurSauce),
-      emissiveIntensity: 0.2,
-    })
-  );
+  //    ressort colorée (diffusion), comme sur les photos.
+  const matSauce = new THREE.MeshPhysicalMaterial({
+    roughness: 0.72,
+    specularIntensity: 0.3,
+    envMapIntensity: 0.5,
+    bumpScale: 1.2,
+    emissiveIntensity: 0.2,
+  });
+  function teinterSauce(couleur) {
+    const pulpe = texturesPulpe(couleur);
+    matSauce.map?.dispose();
+    matSauce.bumpMap?.dispose();
+    matSauce.map = pulpe.map;
+    matSauce.bumpMap = pulpe.bumpMap;
+    matSauce.emissive = new THREE.Color(couleur);
+    matSauce.needsUpdate = true;
+  }
+  teinterSauce(couleurInitiale);
+  const sauceMesh = new THREE.Mesh(tour(profilSauce()), matSauce);
 
-  // b) L'étiquette : un anneau un tout petit peu plus large que le verre.
-  //    Papier mat (rugosité élevée) + fibres en relief.
+  // b) L'étiquette (3 faces), un tout petit peu plus large que le verre.
+  //    Papier mat (rugosité élevée) + fibres en relief. La couleur du
+  //    matériau "teinte" légèrement le papier pour qu'il ne soit pas
+  //    d'un blanc éblouissant sous les lumières du studio.
   const ptsEtiquette = [];
   const nE = 24;
   for (let i = 0; i <= nE; i++) {
     const y = MESURES.etiquetteBas + ((MESURES.etiquetteHaut - MESURES.etiquetteBas) * i) / nE;
     ptsEtiquette.push([1.006, y]);
   }
-  const geoEtiquette = tour(ptsEtiquette);
-  uvALaLongueur(geoEtiquette, ptsEtiquette.length);
+  const geoEtiquette = tour(ptsEtiquette, (Math.PI * 5) / 4, (Math.PI * 3) / 2, SEGMENTS_ETIQUETTE);
+  uvALaLongueur(geoEtiquette, ptsEtiquette.length, SEGMENTS_ETIQUETTE);
+  const texEtiquette = await creerTextureEtiquette(perso ? { perso } : { sauce }, renderer, hauteDefinition);
   const etiquette = new THREE.Mesh(
     geoEtiquette,
     new THREE.MeshPhysicalMaterial({
-      map: await textureEtiquette(sauce.bouteille.etiquette, sauce, renderer, hauteDefinition),
+      map: texEtiquette,
+      color: 0xf2efe9,
       bumpMap: textureFibresPapier(),
       bumpScale: 0.35,
       roughness: 0.86,
@@ -368,8 +351,12 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true }
       envMapIntensity: 0.8,
     })
   );
-  // Ombrage doux sur les côtés de l'étiquette (le papier "tourne" et
-  // reçoit moins de lumière vers les arêtes)
+  // L'envers du papier, visible à travers le verre du dos : blanc uni
+  const etiquetteEnvers = new THREE.Mesh(
+    geoEtiquette,
+    new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.9, side: THREE.BackSide })
+  );
+  // Ombrage doux sur les côtés de l'étiquette
   const etiquetteOmbre = new THREE.Mesh(geoEtiquette, materiauBordsSombres({ couleur: 0x3a3028, force: 0.28, puissance: 3 }));
   etiquetteOmbre.renderOrder = 1;
   etiquetteOmbre.userData.sansReflet = true;
@@ -388,7 +375,7 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true }
       color: 0xcfcac2,
       roughness: 0.15,
       transparent: true,
-      opacity: 0.05, // très peu : au-delà, l'orange de la sauce vire au rose
+      opacity: 0.05,
       depthWrite: false,
     })
   );
@@ -418,7 +405,7 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true }
   );
   reflets.renderOrder = 4;
 
-  // d) Le bouchon noir strié
+  // d) Le bouchon strié
   const m = MESURES;
   const bouchon = new THREE.Mesh(
     new THREE.LatheGeometry(
@@ -434,17 +421,24 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true }
       ].map(([r, y]) => new THREE.Vector2(r, y)),
       64
     ),
-    // Plastique noir SATINÉ (pas brillant) : rugosité moyenne et reflet
-    // atténué, comme un vrai bouchon en polypropylène.
-    new THREE.MeshPhysicalMaterial({
-      color: 0x161514,
-      roughness: 0.58,
-      specularIntensity: 0.55,
-      normalMap: textureStries(),
-      normalScale: new THREE.Vector2(0.5, 0.5),
-    })
+    materiauBouchon(sauce?.bouchon ?? 'metal')
   );
 
-  groupe.add(sauceMesh, etiquette, etiquetteOmbre, teinte, bords, reflets, bouchon);
+  groupe.add(sauceMesh, etiquette, etiquetteEnvers, etiquetteOmbre, teinte, bords, reflets, bouchon);
+
+  // Changer de sauce sans recréer la bouteille (découverte de la gamme)
+  groupe.userData.changerSauce = async (nouvelle) => {
+    await texEtiquette.userData.redessiner({ sauce: nouvelle });
+    teinterSauce(nouvelle.couleurSauce);
+    bouchon.material.dispose();
+    bouchon.material = materiauBouchon(nouvelle.bouchon);
+    groupe.userData.sauce = nouvelle;
+  };
+  // Réimprimer l'étiquette personnalisée (texte tapé par le visiteur)
+  groupe.userData.changerPerso = async (p) => {
+    await texEtiquette.userData.redessiner({ perso: p });
+    if (p.couleur) teinterSauce(p.couleur);
+  };
+  groupe.userData.sauce = sauce;
   return groupe;
 }

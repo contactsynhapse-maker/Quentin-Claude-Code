@@ -125,6 +125,12 @@
 /* ------------------------------------------------------------------
    LE CANVAS 3D, par-dessus le mot (fond transparent)
    ------------------------------------------------------------------ */
+.hero__scene3d {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
 .hero__canvas {
   position: absolute;
   inset: 0;

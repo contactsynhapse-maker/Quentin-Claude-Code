@@ -21,7 +21,9 @@ import { creerEnvironnementStudio } from '../three/studio.js';
 import { etat } from '../core/etat.js';
 
 const FOV = 20; // angle de vue étroit = "téléobjectif" : peu de déformation, rendu "photo produit"
-const VITESSE_ROTATION = 0.18; // radians par seconde : très lent
+const VITESSE_OSCILLATION = 0.45; // vitesse du va-et-vient
+const AMPLITUDE = 0.55; // ±31° : on voit les côtés de l'étiquette, jamais le dos
+const ANGLE_REPOS = -0.15; // centre de l'oscillation (légèrement de trois-quarts)
 const HAUTEUR_OEIL = 0.62; // hauteur de la caméra, en fraction de la bouteille
 // Hauteur de la bouteille par rapport au mot (1 = même hauteur que les lettres)
 const RATIO_BOUTEILLE = { uneLigne: 1.12, deuxLignes: 0.92 };
@@ -158,7 +160,7 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
 
   /* ---------- Boucle d'animation ---------- */
   const horloge = new THREE.Timer(); // mesure le temps écoulé entre deux images
-  let angle = -0.35; // départ légèrement de trois-quarts
+  let tempsOscillation = 0; // temps écoulé, pour l'oscillation
   let visible = true;
   let enCours = false;
 
@@ -175,15 +177,13 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
     lisse.x += (souris.x - lisse.x) * 0.05;
     lisse.y += (souris.y - lisse.y) * 0.05;
 
-    if (!animationsReduites) angle += dt * VITESSE_ROTATION;
-    // Rotation libre (temps + souris)…
-    const libre = angle + lisse.x * 0.35;
-    // …puis, pendant le scroll, la bouteille revient progressivement vers
-    // un trois-quarts face (ANGLE_ARRIVEE) : à l'arrivée, l'étiquette fait
-    // toujours face à l'écran, quel que soit le temps passé à tourner.
-    // (On vise le "tour" le plus proche pour ne pas faire de pirouette.)
-    const tour = Math.PI * 2;
-    const cible = ANGLE_ARRIVEE + tour * Math.round((libre - ANGLE_ARRIVEE) / tour);
+    // Oscillation douce de gauche à droite AUTOUR DE LA FACE AVANT (on ne
+    // voit jamais le dos) : un sinus fait aller et venir l'angle entre
+    // -AMPLITUDE et +AMPLITUDE, très lentement.
+    if (!animationsReduites) tempsOscillation += dt;
+    const libre = ANGLE_REPOS + Math.sin(tempsOscillation * VITESSE_OSCILLATION) * AMPLITUDE + lisse.x * 0.3;
+    // Pendant le scroll, la bouteille se cale sur un trois-quarts face (ANGLE_ARRIVEE)
+    const cible = ANGLE_ARRIVEE;
     bouteille.rotation.y = THREE.MathUtils.lerp(libre, cible, etat.progressionHero);
 
     // La caméra glisse un peu avec la souris : la bouteille bouge par

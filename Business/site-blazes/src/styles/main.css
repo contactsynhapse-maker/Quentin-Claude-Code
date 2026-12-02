@@ -7,6 +7,8 @@
    conforme RGPD (aucune adresse IP de visiteur envoyée à Google). */
 @import '@fontsource/anton/latin-400.css'; /* display : BLAZES */
 @import '@fontsource-variable/inter-tight/wght.css'; /* texte courant (graisses 100 à 900) */
+@import '@fontsource/lora/latin-700.css'; /* serif des étiquettes (proche de la vraie) */
+@import '@fontsource/lora/latin-700-italic.css';
 
 @import 'lenis/dist/lenis.css'; /* réglages recommandés par Lenis */
 

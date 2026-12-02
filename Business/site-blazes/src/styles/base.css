@@ -37,6 +37,12 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
+/* Rien ne doit dépasser sur les côtés (sinon le téléphone "dézoome"
+   toute la page). "clip" coupe sans créer de zone de défilement. */
+html,
+body {
+  overflow-x: clip;
+}
 
 body {
   margin: 0;
@@ -90,6 +96,19 @@ body::after {
   border: 0;
 }
 
+/* Afficher un bout de texte seulement sur ordinateur / seulement sur téléphone */
+.mobile-seulement {
+  display: none;
+}
+@media (max-width: 600px), (max-aspect-ratio: 4/5) {
+  .mobile-seulement {
+    display: inline;
+  }
+  .ordi-seulement {
+    display: none;
+  }
+}
+
 :focus-visible {
   outline: 1.5px solid var(--c-accent);
   outline-offset: 4px;
@@ -122,6 +141,9 @@ body::after {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
+  transition:
+    transform 0.6s var(--ease-expo),
+    background-color 0.5s var(--ease-doux);
   display: grid;
   grid-template-columns: 1fr auto 1fr; /* logo | menu centré | bouton */
   align-items: center;
@@ -129,11 +151,36 @@ body::after {
 }
 
 .entete__logo {
-  font-family: var(--f-display);
-  font-size: 1.25rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   justify-self: start;
+  display: block;
+}
+.entete__logo img {
+  width: auto;
+  height: 34px;
+  transition: filter 0.6s var(--ease-doux);
+}
+.entete__nav a {
+  transition: color 0.6s var(--ease-doux);
+}
+/* Une fois la page défilée : léger fond "verre dépoli" pour rester lisible */
+.entete--fond {
+  background: rgb(244 241 236 / 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+/* On descend : l'en-tête s'efface vers le haut (plus de place pour le contenu) */
+.entete--cachee {
+  transform: translateY(-100%);
+}
+.theme-sombre .entete--fond {
+  background: rgb(42 14 11 / 0.55);
+}
+/* Pendant la sauce la plus forte (fond braise), l'en-tête passe en clair */
+.theme-sombre .entete__logo img {
+  filter: brightness(0) invert(0.95);
+}
+.theme-sombre .entete__nav a {
+  color: var(--c-fond);
 }
 
 .entete__nav {

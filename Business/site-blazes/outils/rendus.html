@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Page OUTIL (pas en ligne) : dessine une bouteille 3D sur fond
+         transparent pour en faire une image. Utilisée par
+         scripts/rendre-bouteilles.mjs. -->
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <style>
+      body { background: transparent; margin: 0; }
+      body::after { display: none; }
+      canvas { width: 600px; height: 1100px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="600" height="1100"></canvas>
+    <script type="module">
+      import { creerVitrine } from '/src/three/vitrine3d.js';
+      import { parId } from '/src/config/sauces.js';
+      const id = new URLSearchParams(location.search).get('id');
+      await document.fonts.ready;
+      const v = await creerVitrine(document.getElementById('c'), {
+        sauces: [parId(id)],
+        capture: true,
+        // bouteille centrée, sol à 86 % de la hauteur, 80 % de la hauteur
+        cadrage: () => ({ x: 0.5, sol: 0.86, hauteur: 0.8 }),
+      });
+      v.postes[0].bouteille.rotation.y = -0.32; // trois-quarts face
+      v.rendre();
+      window.__image = document.getElementById('c').toDataURL('image/png');
+    </script>
+  </body>
+</html>
