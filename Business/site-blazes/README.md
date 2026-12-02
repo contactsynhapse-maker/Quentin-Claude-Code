@@ -28,6 +28,7 @@ puis ouvre sur le téléphone l'adresse « Network » affichée (ex. `http://192
 | Couleurs, polices, marges                 | `src/styles/base.css` (variables `:root`)            |
 | Taille / position du mot BLAZES, reflet   | `src/styles/hero.css` (`--sol`, `--largeur-mot`)     |
 | Taille de la bouteille, vitesse de rotation | `src/hero/scene-hero.js` (constantes en haut)      |
+| Durée / easing de la transition au scroll | `src/hero/transition.js`                             |
 | Forme de la bouteille (profil mesuré)     | `src/three/bouteille.js` (`MESURES`, `profilVerre`)  |
 | Nom, liens, Instagram                     | `src/config/marque.js`                               |
 | Les sauces (noms, prix, liens, couleurs)  | `src/config/sauces.js`                               |
@@ -51,5 +52,6 @@ puis ouvre sur le téléphone l'adresse « Network » affichée (ex. `http://192
 - [x] Installation (Vite, GSAP, Lenis, Three.js)
 - [x] Hero v2 épuré : BLAZES + bouteille 3D (LatheGeometry, corps carré arrondi, étiquette texturée),
       reflet sur sol brillant, rotation lente, parallaxe souris, intro du mot
-- [ ] Transition au premier scroll (mot qui s'écarte, caméra qui s'approche)
+- [x] Transition au premier scroll : hero épinglé, BLA/ZES s'écartent, la caméra s'approche
+      de la bouteille (Lenis + ScrollTrigger, timeline "scrubbée"), barre de progression
 - [ ] Bouteille en 3 tranches · Échelle du piquant · Conversion · Finitions

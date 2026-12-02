@@ -2,7 +2,8 @@
  * main.js — point d'entrée JavaScript
  * ------------------------------------------------------------------
  * 1. Animation d'arrivée du mot BLAZES (GSAP).
- * 2. Chargement de la scène 3D (Three.js) SEULEMENT si le navigateur
+ * 2. Scroll fluide (Lenis) + transition du premier scroll (GSAP).
+ * 3. Chargement de la scène 3D (Three.js) SEULEMENT si le navigateur
  *    sait faire de la 3D. Three.js est importé "à la demande"
  *    (import() dynamique) : le texte s'affiche d'abord, la 3D arrive
  *    ensuite, sans bloquer la page.
@@ -10,6 +11,8 @@
  */
 import { gsap } from 'gsap';
 import { sauces } from './config/sauces.js';
+import { initialiserScroll } from './core/scroll.js';
+import { creerTransitionHero } from './hero/transition.js';
 
 const hero = document.querySelector('.hero');
 const canvas = hero.querySelector('.hero__canvas');
@@ -32,7 +35,7 @@ function intro() {
   gsap.from('.hero__bas > *', { y: 12, opacity: 0, duration: 1, delay: 0.6, stagger: 0.1, ease: 'power3.out' });
 }
 
-/* ---------- 2. La 3D ---------- */
+/* ---------- 3. La 3D ---------- */
 function webglDisponible() {
   try {
     const c = document.createElement('canvas');
@@ -57,4 +60,8 @@ async function demarrer3D() {
 }
 
 intro();
+initialiserScroll();
+// Transition au scroll : pas pour ceux qui ont demandé moins
+// d'animations (ils ont un hero fixe puis la suite de la page).
+if (!animationsReduites) creerTransitionHero(hero);
 demarrer3D().catch((e) => console.error('3D indisponible :', e));

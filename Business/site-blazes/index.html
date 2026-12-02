@@ -50,13 +50,13 @@
                sur téléphone. Pas d'espace entre eux : Google et les
                lecteurs d'écran lisent bien "Blazes". -->
           <h1 class="hero__mot" id="hero-titre">
-            <span class="hero__ligne"><span class="hero__lettres">Bla</span></span><span class="hero__ligne"><span class="hero__lettres">zes</span><span class="hero__ligne-base" aria-hidden="true"></span></span>
+            <span class="hero__ligne hero__ligne--gauche"><span class="hero__lettres">Bla</span></span><span class="hero__ligne hero__ligne--droite"><span class="hero__lettres">zes</span><span class="hero__ligne-base" aria-hidden="true"></span></span>
             <span class="sr-only"> – sauces piquantes artisanales de Toulouse</span>
           </h1>
           <!-- Le reflet : une copie décorative (aria-hidden = ignorée par
                les lecteurs d'écran), retournée sous la ligne de base. -->
           <div class="hero__mot hero__reflet" aria-hidden="true">
-            <span class="hero__ligne">Bla</span><span class="hero__ligne">zes</span>
+            <span class="hero__ligne hero__ligne--gauche">Bla</span><span class="hero__ligne hero__ligne--droite">zes</span>
           </div>
         </div>
 
@@ -72,9 +72,17 @@
         </div>
       </section>
 
-      <!-- Ancre provisoire pour les liens (les sections arrivent aux étapes suivantes) -->
-      <div id="sauces"></div>
+      <!-- ============ SECTION 2 · DANS LA BOUTEILLE (provisoire) ============
+           Prochaine étape : la bouteille s'ouvre en trois tranches. -->
+      <section class="suite" id="sauces" aria-labelledby="suite-titre">
+        <p class="surtitre">Dans la bouteille</p>
+        <h2 class="suite__titre" id="suite-titre">Pêche, abricot,<br />piment.</h2>
+        <p class="suite__texte">Section en construction : la bouteille va s'ouvrir en trois tranches.</p>
+      </section>
     </main>
+
+    <!-- Barre de progression fine, toujours visible en bas de l'écran -->
+    <div class="progression" aria-hidden="true"><div class="progression__barre"></div></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

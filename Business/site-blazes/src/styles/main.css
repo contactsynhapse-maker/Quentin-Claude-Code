@@ -8,5 +8,8 @@
 @import '@fontsource/anton/latin-400.css'; /* display : BLAZES */
 @import '@fontsource-variable/inter-tight/wght.css'; /* texte courant (graisses 100 à 900) */
 
+@import 'lenis/dist/lenis.css'; /* réglages recommandés par Lenis */
+
 @import './base.css';
 @import './hero.css';
+@import './sections.css';

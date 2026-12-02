@@ -1,0 +1,56 @@
+/* ==================================================================
+   sections.css — sections après le hero + éléments fixes
+   ================================================================== */
+
+/* ---------- Barre de progression ----------
+   Une ligne de 2 px en bas de l'écran. JavaScript met à jour
+   --avancement (0 → 1) ; scaleX étire la barre depuis la gauche.
+   transform est la propriété la plus fluide à animer (pas de recalcul
+   de mise en page, juste la carte graphique). */
+.progression {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+.progression__barre {
+  height: 100%;
+  background: var(--c-encre);
+  transform-origin: left;
+  transform: scaleX(var(--avancement, 0));
+}
+
+/* ---------- Petit titre au-dessus des grands titres ---------- */
+.surtitre {
+  margin: 0 0 24px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c-encre-doux);
+}
+
+/* ---------- Section 2 (provisoire) ---------- */
+.suite {
+  min-height: 100svh;
+  padding: clamp(96px, 16vh, 180px) var(--gouttiere);
+  display: grid;
+  align-content: center;
+}
+.suite__titre {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(3.5rem, 11vw, 10rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+.suite__texte {
+  max-width: 34ch;
+  margin: 32px 0 0;
+  font-size: 1rem;
+  color: var(--c-encre-doux);
+}

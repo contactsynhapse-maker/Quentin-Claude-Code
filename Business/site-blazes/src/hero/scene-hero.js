@@ -18,12 +18,17 @@ import { creerBouteille, MESURES } from '../three/bouteille.js';
 import { creerReflet } from '../three/reflet.js';
 import { creerOmbre } from '../three/ombre.js';
 import { creerEnvironnementStudio } from '../three/studio.js';
+import { etat } from '../core/etat.js';
 
 const FOV = 20; // angle de vue étroit = "téléobjectif" : peu de déformation, rendu "photo produit"
 const VITESSE_ROTATION = 0.18; // radians par seconde : très lent
 const HAUTEUR_OEIL = 0.62; // hauteur de la caméra, en fraction de la bouteille
 // Hauteur de la bouteille par rapport au mot (1 = même hauteur que les lettres)
 const RATIO_BOUTEILLE = { uneLigne: 1.12, deuxLignes: 0.92 };
+// Fin de la transition au scroll : la bouteille occupe 74 % de la hauteur de l'écran
+const HAUTEUR_FINALE = 0.74;
+const ANGLE_ARRIVEE = -0.3; // orientation finale : légèrement de trois-quarts
+const TAN_DEMI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 /**
  * @param {object} options
@@ -102,21 +107,43 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
     // La bouteille dépasse un peu du mot (voir RATIO_BOUTEILLE en haut du fichier)
     const hauteurBouteillePx = hauteurMot * (nbLignes > 1 ? RATIO_BOUTEILLE.deuxLignes : RATIO_BOUTEILLE.uneLigne);
 
-    // Distance de la caméra pour que la bouteille fasse cette hauteur à l'écran
-    const tanDemi = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const distance = (MESURES.hauteurTotale * H) / (2 * tanDemi * hauteurBouteillePx);
-    const yOeil = MESURES.hauteurTotale * HAUTEUR_OEIL;
-    camera.position.set(0, yOeil, distance);
-    camera.userData.distance = distance;
+    // On mémorise ces mesures ; la caméra est placée à chaque image
+    // par placerCamera() (elle bouge avec la souris et le scroll).
+    const HT = MESURES.hauteurTotale;
+    cadre.L = L;
+    cadre.H = H;
+    // Distance de départ : la bouteille fait hauteurBouteillePx à l'écran
+    cadre.distanceDepart = (HT * H) / (2 * TAN_DEMI * hauteurBouteillePx);
+    // Distance d'arrivée : la bouteille fait HAUTEUR_FINALE de l'écran
+    cadre.distanceArrivee = HT / (2 * TAN_DEMI * HAUTEUR_FINALE);
+    // Position voulue du sol à l'écran, en coordonnées -1 (bas) … 1 (haut)
+    cadre.solVoulu = 1 - (2 * baseY) / H;
+    placerCamera();
+  }
+  const cadre = {};
+
+  /**
+   * Place la caméra selon l'avancement du scroll (e : 0 → 1).
+   * - e = 0 : le pied de la bouteille est posé sur la ligne de base du mot ;
+   * - e = 1 : la caméra s'est approchée, la bouteille est centrée et grande.
+   * Entre les deux, on mélange les deux réglages (interpolation).
+   */
+  function placerCamera() {
+    const e = etat.progressionHero;
+    const HT = MESURES.hauteurTotale;
+    const distance = THREE.MathUtils.lerp(cadre.distanceDepart, cadre.distanceArrivee, e);
+    camera.position.set(lisse.x * 0.35 * (1 - 0.6 * e), HT * HAUTEUR_OEIL, distance);
 
     // Décentrement optique ("objectif à bascule" des photographes
     // d'architecture) : la caméra regarde droit devant (les verticales
-    // restent droites) et on décale l'image pour que le sol (y = 0)
-    // tombe pile sur la ligne de base du mot.
-    const solSansDecalage = -yOeil / (distance * tanDemi); // position du sol en coordonnées -1…1
-    const solVoulu = 1 - (2 * baseY) / H;
-    camera.setViewOffset(L, H, 0, ((solVoulu - solSansDecalage) * H) / 2, L, H);
-    camera.updateProjectionMatrix();
+    // restent droites) et on décale l'image pour qu'un point choisi
+    // tombe où on veut à l'écran :
+    //   au départ → le sol (y = 0) sur la ligne de base du mot ;
+    //   à l'arrivée → le milieu de la bouteille (presque) au centre de l'écran.
+    const yPoint = THREE.MathUtils.lerp(0, HT * 0.47, e);
+    const ecranVoulu = THREE.MathUtils.lerp(cadre.solVoulu, -0.06, e); // un peu sous le centre : de l'air sous le menu
+    const ecranSansDecalage = (yPoint - camera.position.y) / (distance * TAN_DEMI);
+    camera.setViewOffset(cadre.L, cadre.H, 0, ((ecranVoulu - ecranSansDecalage) * cadre.H) / 2, cadre.L, cadre.H);
   }
 
   /* ---------- Parallaxe à la souris ---------- */
@@ -149,12 +176,20 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
     lisse.y += (souris.y - lisse.y) * 0.05;
 
     if (!animationsReduites) angle += dt * VITESSE_ROTATION;
-    bouteille.rotation.y = angle + lisse.x * 0.35;
+    // Rotation libre (temps + souris)…
+    const libre = angle + lisse.x * 0.35;
+    // …puis, pendant le scroll, la bouteille revient progressivement vers
+    // un trois-quarts face (ANGLE_ARRIVEE) : à l'arrivée, l'étiquette fait
+    // toujours face à l'écran, quel que soit le temps passé à tourner.
+    // (On vise le "tour" le plus proche pour ne pas faire de pirouette.)
+    const tour = Math.PI * 2;
+    const cible = ANGLE_ARRIVEE + tour * Math.round((libre - ANGLE_ARRIVEE) / tour);
+    bouteille.rotation.y = THREE.MathUtils.lerp(libre, cible, etat.progressionHero);
 
-    // La caméra glisse un peu : la bouteille bouge par rapport au mot
-    // HTML (qui, lui, est fixe) → sensation de profondeur.
-    camera.position.x = lisse.x * 0.35;
-    camera.position.y = MESURES.hauteurTotale * HAUTEUR_OEIL - lisse.y * 0.25;
+    // La caméra glisse un peu avec la souris : la bouteille bouge par
+    // rapport au mot HTML (qui, lui, est fixe) → sensation de profondeur.
+    // (placerCamera intègre aussi l'avancement du scroll)
+    placerCamera();
     hero.style.setProperty('--souris-x', lisse.x.toFixed(4));
     hero.style.setProperty('--souris-y', lisse.y.toFixed(4));
 
