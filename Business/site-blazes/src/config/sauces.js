@@ -52,7 +52,7 @@ export const sauces = [
     ingredients: 'Figue (43 %), poivron rouge, citron, vinaigre de cidre, agave, habanero rouge, ail, sel, romarin (1 %)',
     couleurSauce: '#8a3016',
     couleurBandeau: '#5e2453',
-    visuels: [ingr('figue-coupee-1'), ingr('figue-entiere-2'), ingr('romarin-2')],
+    visuels: [ingr('figue-coupee-1'), ingr('figue-entiere-2'), ingr('romarin-2'), ingr('habanero-rouge-1', 0.5)],
   },
   {
     id: 'the-must',
@@ -65,7 +65,7 @@ export const sauces = [
     ingredients: 'Pomme, moutarde (22 %), oignon, eau, vinaigre de cidre, graine de moutarde, habanero (5 %), ail, sel',
     couleurSauce: '#d9a882',
     couleurBandeau: '#d9785c',
-    visuels: [ingr('pomme-coupee-1'), ingr('habanero-orange-1', 0.7), ingr('pomme-entiere-1', 0.85)],
+    visuels: [ingr('pomme-coupee-1'), ingr('feuille-pommier-1', 0.7), ingr('pomme-entiere-1', 0.85)],
   },
   {
     id: 'aie-ail-aie',
@@ -78,7 +78,7 @@ export const sauces = [
     ingredients: 'Oignons, citron, ail (9,1 %), échalote, habanero jaune (4,5 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
     couleurSauce: '#a59d4e',
     couleurBandeau: '#9a9a9a',
-    visuels: [ingr('ail-tete-1', 0.8), ingr('habanero-orange-1', 0.7)],
+    visuels: [ingr('ail-t2-1', 0.95), ingr('ail-g1-1', 0.65), ingr('ail-c-5', 0.85), ingr('habanero-orange-1', 0.6), ingr('ail-c-7'), ingr('ail-c-3', 1.05)],
   },
   {
     id: 'sweat-burn',
@@ -91,7 +91,7 @@ export const sauces = [
     ingredients: 'Oignon, vinaigre de cidre, poivron jaune, mini poivron, moutarde, citron, ail…',
     couleurSauce: '#a2873e',
     couleurBandeau: '#c39a4a',
-    visuels: [ingr('oignon-coupe-1', 0.65), ingr('oignon-entier-1', 0.6), ingr('habanero-orange-1', 0.55)],
+    visuels: [ingr('oignon-q-3', 0.75), ingr('anneau-oignon-1', 0.8), ingr('oignon-q-5', 0.85)],
   },
   {
     id: 'carolina-gold',
@@ -104,7 +104,7 @@ export const sauces = [
     ingredients: "Vinaigre de cidre (53 %), oignons, sirop d'érable, moutarde, ail, Carolina Reaper (1,2 %), sel, poivre",
     couleurSauce: '#bfa76c',
     couleurBandeau: '#d4b43c',
-    visuels: [ingr('carolina-reaper-1', 0.6), ingr('oignon-entier-1', 0.55)],
+    visuels: [ingr('reaper-1', 0.85), ingr('oignon-q-2', 0.65), ingr('habanero-rouge-1', 0.7)],
   },
   {
     id: 'mango-mood',
@@ -176,7 +176,7 @@ export const sauces = [
     ingredients: 'Oignons, citron, ail (11 %), échalote, habanero jaune (4,7 %), Carolina Reaper (2,7 %), vinaigre de cidre, ail semoule, moutarde, eau, sel',
     couleurSauce: '#a0964a',
     couleurBandeau: '#9a9a9a',
-    visuels: [ingr('ail-tete-1', 0.8), ingr('carolina-reaper-1', 0.55)],
+    visuels: [ingr('ail-c-2', 0.85), ingr('reaper-2', 0.65), ingr('ail-c-10', 0.8), ingr('ail-g1-1', 0.6), ingr('ail-c-6')],
   },
   {
     id: 'pear-of-queens',
@@ -189,7 +189,7 @@ export const sauces = [
     ingredients: 'Poire (54 %), poivron jaune, oignon, vinaigre de cidre, citron, Carolina Reaper (3,9 %), ail, sel, cannelle (0,4 %)',
     couleurSauce: '#b09b3e',
     couleurBandeau: '#a6c27c',
-    visuels: [ingr('poire-entiere-1', 0.7), ingr('cannelle-1', 0.9), ingr('cannelle-2', 0.8)],
+    visuels: [ingr('poire-feuille-1', 0.8), ingr('poire-demi-1', 0.8), ingr('cannelle-1', 0.9), ingr('cannelle-2', 0.75)],
   },
   {
     id: 'back-to-burn',
@@ -202,7 +202,7 @@ export const sauces = [
     ingredients: 'Poivron jaune, oignon, échalote, citron, Armageddon, vinaigre de cidre, miel…',
     couleurSauce: '#ae4d1b',
     couleurBandeau: '#3c3592',
-    visuels: [ingr('piment-long-1'), ingr('carolina-reaper-1', 0.75), ingr('piment-rondelle-3', 0.4)],
+    visuels: [ingr('reaper-2', 0.85), ingr('piment-long-1', 0.9), ingr('rondelle-1', 0.6), ingr('habanero-rouge-b-1', 0.6), ingr('rondelle-2', 0.75), ingr('rondelle-3', 0.7)],
   },
 ].map((s) => ({
   bouchon: 'metal',

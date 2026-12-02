@@ -60,12 +60,28 @@ const PHOTOS = {
   'romarin-brins': { nom: 'romarin', max: 4 },
   'carolina-reaper': { nom: 'carolina-reaper', max: 1, ombreSat: 0.16 },
   'piment-rondelles': { nom: 'piment-rondelle', max: 5 },
+  // ---- derniers lots ----
+  'carolina-reaper-2': { nom: 'reaper', max: 2, ombreSat: 0.16 },
+  // rondelles : seulement les 3 de droite (à gauche, le filigrane se voit)
+  'piment-rondelles-2': { nom: 'rondelle', max: 3, trous: true, rogner: { left: 155, top: 0, width: 345, height: 348 } },
+  'poire-entiere-2': { nom: 'poire-feuille', max: 1, ombreSat: 0.3, ombreMin: 150, ombreBas: 0.8 },
+  'poire-demi': { nom: 'poire-demi', max: 1, ombre: false, seuil: 236 },
+  'habanero-rouge': { nom: 'habanero-rouge', max: 1, ombreSat: 0.3, ombreMin: 170 },
+  'habanero-rouge-2': { nom: 'habanero-rouge-b', max: 1, ombreSat: 0.3, ombreMin: 170 },
+  // ail : sujets presque blancs → seuil très haut, pas de chasse aux ombres grises
+  'ail-gousse-seule': { nom: 'ail-g1', max: 1, seuil: 246, ombre: false },
+  'ail-composition': { nom: 'ail-c', max: 12, seuil: 244, ombre: false },
+  'ail-tete-2': { nom: 'ail-t2', max: 1, seuil: 245, ombre: false },
+  'oignon-rouge-anneaux': { nom: 'anneau-oignon', max: 1, seuil: 240, ombre: false, trous: true },
+  'oignon-rouge-quartiers': { nom: 'oignon-q', max: 7, seuil: 240, ombreSat: 0.07, ombreMin: 150 }, // ombres grises entre les quartiers
+  'feuille-pommier': { nom: 'feuille-pommier', max: 1 },
+  'feuille-citrus': { nom: 'feuille-citrus', max: 1 },
   // fraises : déjà détourées sur fond gris, avec un liseré blanc → érosion plus forte
   'fraise-coupee': { nom: 'fraise-coupee', max: 1, fondAuto: true, erosion: 6, ombre: false },
   'fraise-entiere': { nom: 'fraise-entiere', max: 1, fondAuto: true, erosion: 6, ombre: false },
 };
 
-async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, ombreMin = 120, ombreBas = 0, fondAuto = false, erosion = 2 }) {
+async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, ombreMin = 120, ombreBas = 0, fondAuto = false, erosion = 2, trous = false }) {
   let img = sharp(SRC + fichier + '.webp').flatten({ background: '#ffffff' });
   if (rogner) img = img.extract(rogner);
   const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -123,6 +139,10 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
       }
     }
   }
+
+  // 1 ter. trous : les zones blanches ENFERMÉES dans le sujet (centre
+  // d'une rondelle de piment, d'un anneau d'oignon) sont aussi du fond.
+  if (trous) for (let i = 0; i < N; i++) if (!fond[i] && clair(i)) fond[i] = 1;
 
   // 2. Les objets : composantes connexes du "non-fond"
   const id = new Int32Array(N);
