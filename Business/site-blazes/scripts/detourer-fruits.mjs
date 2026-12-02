@@ -1,0 +1,148 @@
+/**
+ * detourer-fruits.mjs — détoure les photos de fruits sur fond blanc
+ * ------------------------------------------------------------------
+ * Sources : assets-sources/fruits/*.webp (photos sur fond blanc)
+ * Résultat : src/assets/ingredients/<nom>-<n>.webp (PNG transparents)
+ * Lancer :  npm run fruits
+ *
+ * MÉTHODE ("pot de peinture" depuis les bords) :
+ *   1. on part des 4 bords de l'image et on "inonde" tous les pixels
+ *      presque blancs reliés au bord : c'est le FOND. Un fruit pâle
+ *      (ail, oignon) n'est pas inondé tant que son contour est plus
+ *      foncé que le fond ;
+ *   2. tout le reste est le sujet. On adoucit le bord (léger flou du
+ *      masque) pour éviter l'effet "découpé aux ciseaux" ;
+ *   3. on sépare chaque objet (composantes connexes) : 3 figues sur une
+ *      photo → 3 images. Option `ensemble` : on garde tout en une image
+ *      (ex. un tas de grains de moutarde).
+ * ------------------------------------------------------------------
+ */
+import sharp from 'sharp';
+import { mkdirSync } from 'node:fs';
+
+const ici = (c) => new URL(c, import.meta.url).pathname;
+const SRC = ici('../assets-sources/fruits/');
+const OUT = ici('../src/assets/ingredients/');
+mkdirSync(OUT, { recursive: true });
+
+// fichier → réglages. `seuil` : à partir de quelle clarté un pixel est
+// "fond" (plus bas = détourage plus serré). `rogner` : zone à garder
+// (pour enlever un filigrane). `max` : nombre d'objets gardés.
+const PHOTOS = {
+  'figues-entieres': { nom: 'figue-entiere', max: 3 },
+  'figues-coupees': { nom: 'figue-coupee', max: 3 },
+  'poire-entiere': { nom: 'poire-entiere', max: 1 },
+  'poire-coupee': { nom: 'poire-coupee', max: 2, ombre: false }, // chair blanche
+  'ail-tetes': { nom: 'ail-tete', max: 3, seuil: 238, ombre: false },
+  'ail-gousses': { nom: 'ail-gousse', max: 5, seuil: 236, ombre: false },
+  'piment-rouge-long': { nom: 'piment-long', max: 1 },
+  'piment-rouge-court': { nom: 'piment-court', max: 1, rogner: { left: 0, top: 0, width: 640, height: 640 } },
+  'moutarde-grains': { nom: 'moutarde-grains', ensemble: true },
+  'cannelle-batons': { nom: 'cannelle', max: 3 },
+  'cannelle-poudre-batons': { nom: 'cannelle-poudre', max: 3 },
+  'oignon-entier': { nom: 'oignon-entier', max: 1 },
+  'oignon-coupe': { nom: 'oignon-coupe', max: 1, seuil: 244, ombre: false },
+  'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombre: false }, // chair blanche
+  'pomme-entiere': { nom: 'pomme-entiere', max: 1 },
+};
+
+async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true }) {
+  let img = sharp(SRC + fichier + '.webp').flatten({ background: '#ffffff' });
+  if (rogner) img = img.extract(rogner);
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
+  const { width: L, height: H } = info;
+  const N = L * H;
+
+  // 1. Le fond : pixels clairs et peu colorés, reliés aux bords
+  const clair = (i) => {
+    const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
+    const min = Math.min(r, g, b), max = Math.max(r, g, b);
+    return min > seuil && max - min < 22;
+  };
+  const fond = new Uint8Array(N);
+  const pile = [];
+  const semer = (i) => { if (!fond[i] && clair(i)) { fond[i] = 1; pile.push(i); } };
+  for (let x = 0; x < L; x++) { semer(x); semer((H - 1) * L + x); }
+  for (let y = 0; y < H; y++) { semer(y * L); semer(y * L + L - 1); }
+  while (pile.length) {
+    const p = pile.pop(), x = p % L;
+    if (x > 0) semer(p - 1);
+    if (x < L - 1) semer(p + 1);
+    if (p >= L) semer(p - L);
+    if (p < N - L) semer(p + L);
+  }
+
+  // 1 bis. Les OMBRES portées (gris clair, sans couleur) collées au fond :
+  // on continue l'inondation dans ces pixels. Désactivé pour les sujets
+  // eux-mêmes gris-blanc (ail, oignon coupé), qu'on rognerait.
+  if (ombre) {
+    const gris = (i) => {
+      const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
+      const min = Math.min(r, g, b), max = Math.max(r, g, b);
+      return max > 150 && (max - min) / max < 0.09;
+    };
+    for (let i = 0; i < N; i++) if (fond[i]) pile.push(i);
+    while (pile.length) {
+      const p = pile.pop(), x = p % L;
+      for (const q of [x > 0 ? p - 1 : -1, x < L - 1 ? p + 1 : -1, p - L, p + L]) {
+        if (q < 0 || q >= N || fond[q] || !gris(q)) continue;
+        fond[q] = 1;
+        pile.push(q);
+      }
+    }
+  }
+
+  // 2. Les objets : composantes connexes du "non-fond"
+  const id = new Int32Array(N);
+  const objets = [];
+  for (let i = 0; i < N; i++) {
+    if (fond[i] || id[i]) continue;
+    const n = objets.length + 1;
+    const o = { n, x0: L, y0: H, x1: 0, y1: 0, aire: 0 };
+    id[i] = n;
+    pile.push(i);
+    while (pile.length) {
+      const p = pile.pop(), x = p % L, y = (p / L) | 0;
+      o.aire++;
+      if (x < o.x0) o.x0 = x; if (x > o.x1) o.x1 = x; if (y < o.y0) o.y0 = y; if (y > o.y1) o.y1 = y;
+      for (const q of [x > 0 ? p - 1 : -1, x < L - 1 ? p + 1 : -1, p - L, p + L]) {
+        if (q < 0 || q >= N || fond[q] || id[q]) continue;
+        id[q] = n;
+        pile.push(q);
+      }
+    }
+    objets.push(o);
+  }
+  const minAire = N * 0.004; // ignore les poussières
+  let gardes = objets.filter((o) => o.aire > minAire).sort((a, b) => b.aire - a.aire);
+  if (ensemble) {
+    // un seul objet : la boîte qui englobe tout ce qui n'est pas du fond
+    const tous = objets.filter((o) => o.aire > 8);
+    const boite = tous.reduce((b, o) => ({ x0: Math.min(b.x0, o.x0), y0: Math.min(b.y0, o.y0), x1: Math.max(b.x1, o.x1), y1: Math.max(b.y1, o.y1) }), { x0: L, y0: H, x1: 0, y1: 0 });
+    gardes = [{ ...boite, tous: true }];
+  } else gardes = gardes.slice(0, max);
+
+  for (const [k, o] of gardes.entries()) {
+    // Masque : 255 pour l'objet, 0 ailleurs, puis bord adouci (flou 1 px)
+    const masque = Buffer.alloc(N);
+    for (let i = 0; i < N; i++) masque[i] = (o.tous ? !fond[i] : id[i] === o.n) ? 255 : 0;
+    const alpha = await sharp(masque, { raw: { width: L, height: H, channels: 1 } }).blur(0.8).extractChannel(0).raw().toBuffer(); // extractChannel : garder 1 seul canal (sinon sharp repasse en couleur)
+    const rgba = Buffer.alloc(N * 4);
+    for (let i = 0; i < N; i++) {
+      rgba[i * 4] = data[i * 3]; rgba[i * 4 + 1] = data[i * 3 + 1]; rgba[i * 4 + 2] = data[i * 3 + 2];
+      rgba[i * 4 + 3] = alpha[i];
+    }
+    const m = 6;
+    const zone = { left: Math.max(0, o.x0 - m), top: Math.max(0, o.y0 - m) };
+    zone.width = Math.min(L, o.x1 + m) - zone.left;
+    zone.height = Math.min(H, o.y1 + m) - zone.top;
+    await sharp(rgba, { raw: { width: L, height: H, channels: 4 } })
+      .extract(zone)
+      .resize({ width: 420, height: 420, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 86, alphaQuality: 90 })
+      .toFile(OUT + `${nom}-${k + 1}.webp`);
+  }
+  console.log(`✔ ${nom} : ${gardes.length}`);
+}
+
+for (const [fichier, reglages] of Object.entries(PHOTOS)) await detourer(fichier, reglages);

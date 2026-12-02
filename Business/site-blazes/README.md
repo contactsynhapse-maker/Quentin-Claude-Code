@@ -44,6 +44,7 @@ puis ouvre sur le téléphone l'adresse « Network » affichée (ex. `http://192
   d'étiquette, le logo, l'étiquette personnalisable et les ingrédients détourés (fraises, basilic…).
 - `npm run rendus` : « photographie » chaque bouteille 3D → `public/bouteilles/*.webp`
   (images de la grille et du coffret). Sur ton Mac, lance d'abord une fois `npx playwright install chromium`.
+- `npm run fruits` : détoure les photos de fruits sur fond blanc (`assets-sources/fruits/`) → `src/assets/ingredients/`.
 - `npm run optimiser:glb` : compresse des modèles 3D de fruits (Draco + WebP), quand on en aura.
 
 ## Structure de la page

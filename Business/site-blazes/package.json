@@ -10,7 +10,8 @@
     "optimiser:glb": "node scripts/optimiser-glb.mjs",
     "etiquette": "node scripts/preparer-etiquette.mjs",
     "assets": "node scripts/preparer-assets.mjs",
-    "rendus": "node scripts/rendre-bouteilles.mjs"
+    "rendus": "node scripts/rendre-bouteilles.mjs",
+    "fruits": "node scripts/detourer-fruits.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

@@ -274,7 +274,6 @@ await decouperElements(SRC + 'ingredients-gingembre.webp', 'gingembre', 8, (h, s
 await decouperElements(SRC + 'ingredients-moutarde.webp', 'moutarde', 6, (h, s, v) =>
   (h > 4 && h < 40 && s > 0.55 && v > 0.45) || // habaneros orange
   (v > 0.68 && s < 0.32 && h > 20 && h < 60)); // pot de moutarde
-await decouperElements(SRC + 'ingredients-poire.webp', 'poire', 6, (h, s, v) => h > 42 && h < 80 && s > 0.35 && v > 0.4);
 await decouperElements(SRC + 'ingredients-mangue.webp', 'mangue', 1, (h, s, v) => s > 0.5 && v > 0.35 && h < 60);
 await decouperElements(SRC + 'ingredients-ail.webp', 'ail', 1); // l'ail blanc se détoure mal : on garde le bouquet de piments
 await decouperElements(SRC + 'ingredients-sweat-burn.webp', 'sweat-burn', 2); // oignons + miel
