@@ -5,6 +5,11 @@
  * faisant un tour complet sur elle-même (ease "expo.out" : très rapide
  * au début, puis elle freine longuement), et ses fruits éclatent autour.
  * Ensuite elle oscille doucement, face à nous.
+ *
+ * RÉVERSIBLE, à l'infini : si on quitte la section (vers le haut ou le
+ * bas), la bouteille replonge et les fruits repartent ; si on revient,
+ * tout se rejoue. En plus, pendant le scroll, les fruits glissent à des
+ * vitesses différentes (parallaxe) : ça bouge toujours.
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
@@ -60,18 +65,30 @@ export function initialiserIntro({ animationsReduites, webgl }) {
       };
       vitrine.demarrer();
 
-      const entree = () => {
-        gsap.timeline()
-          .to(anim, { y: 0, duration: 1.3, ease: 'expo.out' }, 0)
-          .to(anim, { tour: 0, duration: 1.8, ease: 'expo.out' }, 0)
-          .add(() => fruits.montrer(true), 0.35)
-          .to(anim, { osc: 1, duration: 2 }, 1.2);
-      };
+      // Timeline d'entrée, en pause : on la joue en avant (arrivée) ou en
+      // arrière (départ) selon le sens du scroll.
+      const tl = gsap.timeline({ paused: true })
+        .to(anim, { y: 0, duration: 1.3, ease: 'expo.out' }, 0)
+        .to(anim, { tour: 0, duration: 1.8, ease: 'expo.out' }, 0)
+        .to(anim, { osc: 1, duration: 1.2 }, 1.1);
+      const arriver = () => { tl.timeScale(1).play(); fruits.montrer(true); };
+      const partir = () => { tl.timeScale(1.8).reverse(); fruits.montrer(false); };
       if (animationsReduites) {
         Object.assign(anim, { y: 0, tour: 0 });
         fruits.montrer(true);
       } else {
-        ScrollTrigger.create({ trigger: section, start: 'top 55%', once: true, onEnter: entree });
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top 55%',
+          end: 'bottom 35%',
+          onEnter: arriver,
+          onEnterBack: arriver,
+          onLeave: partir,
+          onLeaveBack: partir,
+        });
+        // Parallaxe : la couche de devant monte plus vite que celle de derrière
+        gsap.fromTo(couches.avant, { y: 90 }, { y: -90, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } });
+        gsap.fromTo(couches.arriere, { y: 40 }, { y: -40, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } });
       }
     },
     { rootMargin: '80% 0px' }

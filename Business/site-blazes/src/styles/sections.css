@@ -202,20 +202,23 @@
    ================================================================== */
 .titre-gamme {
   position: relative;
-  padding: clamp(110px, 16vh, 180px) var(--gouttiere) clamp(40px, 6vh, 70px);
-  overflow: visible;
+  display: grid;
+  align-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0 var(--gouttiere);
+  overflow: hidden;
 }
 .titre-gamme__texte {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: clamp(3.4rem, 10.5vw, 11rem);
+  font-size: clamp(3.6rem, 12.5vw, 13rem);
   line-height: 0.95;
   text-transform: uppercase;
 }
 .titre-gamme__ligne {
   display: block;
-  overflow: hidden; /* les lignes "montent" depuis ce cache */
   padding-top: 0.06em;
 }
 .titre-gamme__forte {
@@ -307,18 +310,22 @@
   width: 100%;
   height: auto;
   filter: drop-shadow(0 18px 22px rgb(40 20 10 / 0.18));
-  animation: flotter 7s ease-in-out infinite alternate;
+  animation: flotter 5s ease-in-out infinite alternate;
 }
 .ingredient:nth-child(2n) img {
-  animation-duration: 9s;
+  animation-duration: 6.5s;
   animation-direction: alternate-reverse;
 }
+/* Les ingrédients ne s'arrêtent jamais : ils flottent en continu */
 @keyframes flotter {
-  from {
-    transform: translateY(-8px) rotate(-4deg);
+  0% {
+    transform: translate(0, -16px) rotate(-7deg);
   }
-  to {
-    transform: translateY(10px) rotate(5deg);
+  50% {
+    transform: translate(8px, 6px) rotate(3deg);
+  }
+  100% {
+    transform: translate(-6px, 18px) rotate(8deg);
   }
 }
 
@@ -635,14 +642,12 @@
   background: radial-gradient(60% 18% at 50% 82%, rgb(17 17 17 / 0.07), transparent 70%), #efebe4;
 }
 .carte__visuel img {
+  /* 90 % de la hauteur, collée en bas : de la marge au-dessus pour que
+     la bouteille 3D puisse grandir au survol sans être coupée */
   width: 100%;
-  height: 112%;
+  height: 90%;
+  margin-top: 10%;
   object-fit: contain;
-  object-position: 50% 18%;
-  transition: transform 0.6s var(--ease-expo);
-}
-.carte__bouton:hover .carte__visuel img {
-  transform: translateY(-6px);
 }
 .carte__nom {
   font-family: var(--f-display);

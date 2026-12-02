@@ -82,8 +82,12 @@ export function initialiserCoffret({ animationsReduites }) {
   /* ---------- Animation du coffret ---------- */
   const boite = document.querySelector('.boite');
   // 1. À l'arrivée : la boîte pivote en 3D vers nous, puis les 4
-  //    bouteilles tombent dans leurs fenêtres une par une.
-  gsap.timeline({ scrollTrigger: { trigger: '.coffret', start: 'top 65%', once: true } })
+  //    bouteilles tombent dans leurs fenêtres une par une. En repartant,
+  //    tout se défait ; en revenant, tout se rejoue.
+  // toggleActions : "à l'entrée, en sortant par le bas, en revenant, en
+  // sortant par le haut" → play / reverse / play / reverse : l'animation
+  // se rejoue à chaque passage.
+  gsap.timeline({ scrollTrigger: { trigger: '.coffret', start: 'top 70%', end: 'bottom 30%', toggleActions: 'play reverse play reverse' } })
     .from(boite, { rotateY: -32, rotateX: 14, y: 90, opacity: 0, duration: 1.5, ease: 'expo.out' })
     .from('.boite__fenetre img', { yPercent: -70, opacity: 0, duration: 0.8, stagger: 0.12, ease: 'back.out(1.8)' }, 0.45);
   // 2. Ensuite : elle s'incline doucement vers la souris (effet 3D)

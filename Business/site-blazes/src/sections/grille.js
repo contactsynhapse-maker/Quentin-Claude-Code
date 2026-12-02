@@ -58,19 +58,30 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
     const img = visuel.querySelector('img');
     const V = visuel.getBoundingClientRect();
     const B = img.getBoundingClientRect();
-    // Zone réellement occupée par l'image ("object-fit: contain", position 50 % 18 %)
+    // Zone réellement occupée par l'image ("object-fit: contain", centrée)
     let w = B.width, h = B.width / RATIO_IMAGE;
     if (h > B.height) { h = B.height; w = h * RATIO_IMAGE; }
     const left = B.left + (B.width - w) / 2;
-    const top = B.top + (B.height - h) * 0.18;
+    const top = B.top + (B.height - h) / 2;
     Object.assign(canvas.style, { left: `${V.left}px`, top: `${V.top}px`, width: `${V.width}px`, height: `${V.height}px` });
     cadre.x = (left + w / 2 - V.left) / V.width;
     cadre.sol = (top + 0.86 * h - V.top) / V.height;
     cadre.hauteur = (0.8 * h) / V.height;
   }
 
+  const imageDe = (b) => b.querySelector('.carte__visuel img');
+  // Rend son image à une carte (et coupe tout fondu en cours dessus)
+  function rendreImage(b) {
+    if (!b) return;
+    gsap.killTweensOf(imageDe(b));
+    gsap.set(imageDe(b), { opacity: 1 });
+  }
+
   async function entrer(b) {
     const mon = ++jeton;
+    // On passe directement d'une carte à l'autre : la précédente retrouve
+    // tout de suite son image (c'était le bug des bouteilles "disparues")
+    if (carte && carte !== b) rendreImage(carte);
     carte = b;
     if (!vitrine) {
       const { creerVitrine } = await import('../three/vitrine3d.js');
@@ -79,7 +90,9 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
       vitrine.avantRendu = (dt) => {
         temps += dt;
         if (carte) caler(); // suit la carte si la page défile
-        bouteille.scale.setScalar(1 + 0.09 * etat.h); // s'avance vers nous (sans sortir du cadre)
+        // s'avance vers nous : grandit de 12 % depuis le sol (l'image a
+        // assez de marge au-dessus pour ne jamais être coupée)
+        bouteille.scale.setScalar(1 + 0.12 * etat.h);
         bouteille.rotation.y = REPOS + etat.h * (0.45 + Math.sin(temps * 1.4) * 0.12); // pivote un peu
       };
     }
@@ -87,6 +100,7 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
     const s = sauces.find((x) => x.id === b.dataset.id);
     const poste = vitrine.postes[0];
     if (poste.bouteille.userData.sauce?.id !== s.id) {
+      etat.h = 0;
       await poste.bouteille.userData.changerSauce(s);
       poste.refaireReflet();
     }
@@ -95,26 +109,25 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
     canvas.style.display = 'block';
     vitrine.cadrer();
     vitrine.demarrer();
-    const img = b.querySelector('.carte__visuel img');
     // Fondu image → 3D (une image plus tard, pour que la 3D soit dessinée)
     requestAnimationFrame(() => {
       if (mon !== jeton) return;
-      gsap.to(img, { opacity: 0, duration: 0.15 });
+      gsap.to(imageDe(b), { opacity: 0, duration: 0.15 });
       gsap.to(canvas, { opacity: 1, duration: 0.15 });
-      gsap.to(etat, { h: 1, duration: 0.8, ease: 'power3.out' });
+      gsap.to(etat, { h: 1, duration: 0.8, ease: 'power3.out', overwrite: true });
     });
   }
 
   function sortir(b) {
     const mon = ++jeton;
-    const img = b.querySelector('.carte__visuel img');
     gsap.to(etat, {
       h: 0,
       duration: 0.45,
       ease: 'power2.inOut',
+      overwrite: true,
       onComplete: () => {
+        rendreImage(b); // l'image revient TOUJOURS, même si on a survolé une autre carte entre-temps
         if (mon !== jeton) return;
-        gsap.set(img, { opacity: 1 });
         gsap.set(canvas, { opacity: 0 });
         canvas.style.display = 'none';
         carte = null;

@@ -126,6 +126,16 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
     // Masque : 255 pour l'objet, 0 ailleurs, puis bord adouci (flou 1 px)
     const masque = Buffer.alloc(N);
     for (let i = 0; i < N; i++) masque[i] = (o.tous ? !fond[i] : id[i] === o.n) ? 255 : 0;
+    // Érosion de 2 px : on "rogne" le tout bord du sujet, là où les pixels
+    // sont mélangés au fond blanc (sinon : liseré blanc autour du fruit)
+    for (let passe = 0; passe < 2; passe++) {
+      const avant = Buffer.from(masque);
+      for (let i = 0; i < N; i++) {
+        if (!avant[i]) continue;
+        const x = i % L;
+        if (x === 0 || x === L - 1 || i < L || i >= N - L || !avant[i - 1] || !avant[i + 1] || !avant[i - L] || !avant[i + L]) masque[i] = 0;
+      }
+    }
     const alpha = await sharp(masque, { raw: { width: L, height: H, channels: 1 } }).blur(0.8).extractChannel(0).raw().toBuffer(); // extractChannel : garder 1 seul canal (sinon sharp repasse en couleur)
     const rgba = Buffer.alloc(N * 4);
     for (let i = 0; i < N; i++) {

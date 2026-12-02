@@ -16,10 +16,11 @@
  */
 
 // [décalage x, décalage y, taille, plan] — autour de la bouteille
+// (2 à 3 ingrédients par sauce : les 3 premiers emplacements, plus gros)
 export const EMPLACEMENTS = [
-  [-0.56, -0.28, 0.26, 'arriere'],
-  [0.62, -0.32, 0.3, 'avant'],
-  [-0.5, 0.3, 0.24, 'avant'],
+  [-0.58, -0.26, 0.32, 'arriere'],
+  [0.64, -0.3, 0.34, 'avant'],
+  [-0.52, 0.32, 0.28, 'avant'],
   [0.72, 0.34, 0.34, 'arriere'],
   [0.06, -0.6, 0.2, 'arriere'],
   [0.98, -0.02, 0.22, 'avant'],
