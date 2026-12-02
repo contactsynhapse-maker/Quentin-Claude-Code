@@ -39,7 +39,7 @@ export const sauces = [
     // Bouteille 3D : texture de la face avant + couleur de la sauce
     bouteille: {
       etiquette: new URL('../assets/bouteille/etiquette-face.webp', import.meta.url).href,
-      couleurSauce: '#b9380a',
+      couleurSauce: '#d6581a',
     },
     // Section 2 (bouteille en tranches). ⚠️ VALEURS FICTIVES : le site
     // ne donne pas les pourcentages de cette recette.

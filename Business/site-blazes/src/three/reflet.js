@@ -60,7 +60,10 @@ function materiauEvanescent(source, opacite, hauteurFondu) {
 export function creerReflet(objet, { opacite = 0.16, hauteurFondu = 2.6 } = {}) {
   const copie = objet.clone(); // clone = mêmes géométries, mêmes matériaux…
   copie.traverse((o) => {
-    if (o.isMesh) o.material = materiauEvanescent(o.material, opacite, hauteurFondu); // …sauf les matériaux
+    if (!o.isMesh) return;
+    // Couches purement "optiques" (bords sombres…) : inutiles dans un reflet si pâle
+    if (o.userData.sansReflet) o.visible = false;
+    else o.material = materiauEvanescent(o.material, opacite, hauteurFondu); // …sauf les matériaux
   });
   const reflet = new THREE.Group();
   reflet.name = 'reflet';

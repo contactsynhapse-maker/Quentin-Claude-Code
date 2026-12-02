@@ -200,26 +200,98 @@ async function textureEtiquette(urlFace, sauce, renderer) {
 }
 
 /* ---------- 5. Petites textures générées ---------- */
-// Pulpe de la sauce : des taches plus claires/foncées, pour éviter un
-// orange "plastique" uniforme.
-function texturePulpe(couleur) {
-  const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 512;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = couleur;
-  ctx.fillRect(0, 0, 256, 512);
-  ctx.filter = 'blur(3px)';
-  for (let i = 0; i < 260; i++) {
-    const clair = Math.random() < 0.5;
-    ctx.fillStyle = clair ? 'rgba(255,170,60,0.22)' : 'rgba(110,25,0,0.30)';
-    ctx.beginPath();
-    ctx.ellipse(Math.random() * 256, Math.random() * 512, 2 + Math.random() * 7, 2 + Math.random() * 5, Math.random() * 3, 0, Math.PI * 2);
-    ctx.fill();
+// Pulpe de la sauce. Une sauce artisanale n'est pas un liquide lisse :
+// on y voit des morceaux de fruits et de piment. On dessine donc des
+// taches (couleur) ET on s'en sert comme "relief" (bumpMap) pour que la
+// lumière accroche les morceaux.
+function texturesPulpe(couleur) {
+  const L = 256;
+  const H = 512;
+  const cvCouleur = document.createElement('canvas');
+  const cvRelief = document.createElement('canvas');
+  cvCouleur.width = cvRelief.width = L;
+  cvCouleur.height = cvRelief.height = H;
+  const c = cvCouleur.getContext('2d');
+  const r = cvRelief.getContext('2d');
+  c.fillStyle = couleur;
+  c.fillRect(0, 0, L, H);
+  r.fillStyle = '#808080';
+  r.fillRect(0, 0, L, H);
+  c.filter = r.filter = 'blur(2px)';
+  for (let i = 0; i < 420; i++) {
+    const x = Math.random() * L;
+    const y = Math.random() * H;
+    const rx = 2 + Math.random() * 9;
+    const ry = 2 + Math.random() * 6;
+    const rot = Math.random() * 3;
+    const clair = Math.random() < 0.45;
+    c.fillStyle = clair ? 'rgba(255,165,55,0.28)' : 'rgba(95,18,0,0.32)';
+    r.fillStyle = clair ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.35)';
+    for (const ctx of [c, r]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  const map = new THREE.CanvasTexture(cvCouleur);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bumpMap: new THREE.CanvasTexture(cvRelief) };
+}
+
+// Fibres du papier de l'étiquette : un bruit très fin utilisé comme
+// relief. De près, la lumière ne glisse plus comme sur du plastique.
+function textureFibresPapier() {
+  const T = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = T;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(T, T);
+  for (let i = 0; i < T * T; i++) {
+    const v = 118 + Math.random() * 20;
+    img.data.set([v, v, v, 255], i * 4);
+  }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 5);
   return tex;
+}
+
+// "Bords sombres" du verre. Sur une vraie photo, un objet en verre a des
+// contours plus foncés : la lumière qui arrive de biais est déviée et
+// renvoie l'obscurité du studio. C'est l'un des indices qui font dire
+// au cerveau "c'est du verre". On l'imite avec un petit shader :
+// plus la surface est vue de biais (bord), plus elle s'assombrit.
+function materiauBordsSombres({ couleur = 0x1a120c, force = 0.6, puissance = 2.6 } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uCouleur: { value: new THREE.Color(couleur) },
+      uForce: { value: force },
+      uPuissance: { value: puissance },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormale;
+      varying vec3 vVersCamera;
+      void main() {
+        vec4 pos = modelViewMatrix * vec4(position, 1.0);
+        vNormale = normalize(normalMatrix * normal);
+        vVersCamera = normalize(-pos.xyz);
+        gl_Position = projectionMatrix * pos;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uCouleur;
+      uniform float uForce;
+      uniform float uPuissance;
+      varying vec3 vNormale;
+      varying vec3 vVersCamera;
+      void main() {
+        // 0 quand on regarde la surface de face, 1 sur les bords
+        float bord = 1.0 - abs(dot(normalize(vNormale), normalize(vVersCamera)));
+        gl_FragColor = vec4(uCouleur, pow(bord, uPuissance) * uForce);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
 }
 
 // Stries verticales du bouchon, sous forme de "normal map" : une image
@@ -252,17 +324,27 @@ export async function creerBouteille(sauce, renderer) {
   const groupe = new THREE.Group();
   groupe.name = 'bouteille';
 
-  // a) La sauce (opaque, à l'intérieur)
+  // a) La sauce : une purée de fruits, donc MATE (peu de reflets : c'est
+  //    le verre qui brille, pas la sauce), avec des morceaux en relief.
+  //    Un léger "emissive" imite la lumière qui traverse la purée et
+  //    ressort orangée (diffusion), comme sur la photo.
+  const pulpe = texturesPulpe(sauce.bouteille.couleurSauce);
   const sauceMesh = new THREE.Mesh(
     tour(profilSauce()),
     new THREE.MeshPhysicalMaterial({
-      map: texturePulpe(sauce.bouteille.couleurSauce),
-      roughness: 0.55,
-      envMapIntensity: 0.4, // la purée de fruits reflète peu : couleur plus dense
+      map: pulpe.map,
+      bumpMap: pulpe.bumpMap,
+      bumpScale: 1.2,
+      roughness: 0.72,
+      specularIntensity: 0.3,
+      envMapIntensity: 0.5,
+      emissive: new THREE.Color(sauce.bouteille.couleurSauce),
+      emissiveIntensity: 0.2,
     })
   );
 
-  // b) L'étiquette : un anneau un tout petit peu plus large que le verre
+  // b) L'étiquette : un anneau un tout petit peu plus large que le verre.
+  //    Papier mat (rugosité élevée) + fibres en relief.
   const ptsEtiquette = [];
   const nE = 24;
   for (let i = 0; i <= nE; i++) {
@@ -273,19 +355,28 @@ export async function creerBouteille(sauce, renderer) {
   uvALaLongueur(geoEtiquette, ptsEtiquette.length);
   const etiquette = new THREE.Mesh(
     geoEtiquette,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshPhysicalMaterial({
       map: await textureEtiquette(sauce.bouteille.etiquette, sauce, renderer),
-      roughness: 0.62,
+      bumpMap: textureFibresPapier(),
+      bumpScale: 0.35,
+      roughness: 0.86,
+      specularIntensity: 0.35,
+      envMapIntensity: 0.8,
     })
   );
+  // Ombrage doux sur les côtés de l'étiquette (le papier "tourne" et
+  // reçoit moins de lumière vers les arêtes)
+  const etiquetteOmbre = new THREE.Mesh(geoEtiquette, materiauBordsSombres({ couleur: 0x3a3028, force: 0.28, puissance: 3 }));
+  etiquetteOmbre.renderOrder = 1;
+  etiquetteOmbre.userData.sansReflet = true;
 
-  // c) Le verre, en DEUX couches qui partagent la même géométrie :
-  //    1. une teinte très légère (le verre a une épaisseur, il grise un
-  //       peu ce qu'il y a derrière) ;
-  //    2. les reflets seuls : matériau noir en mélange "additif". Le
-  //       noir n'ajoute rien, seuls les reflets de lumière s'ajoutent à
-  //       l'image. Rendu très réaliste sans le calcul coûteux de la
-  //       vraie transparence physique (transmission) : idéal sur mobile.
+  // c) Le verre, en TROIS couches qui partagent la même géométrie :
+  //    1. une teinte très légère (le verre grise à peine ce qu'il y a derrière) ;
+  //    2. les bords sombres (voir materiauBordsSombres) ;
+  //    3. les reflets seuls : matériau noir en mélange "additif". Le noir
+  //       n'ajoute rien, seuls les reflets des softbox du studio
+  //       s'ajoutent à l'image. Rendu réaliste sans le calcul coûteux de
+  //       la vraie transparence physique : fluide même sur mobile.
   const geoVerre = tour(profilVerre());
   const teinte = new THREE.Mesh(
     geoVerre,
@@ -293,19 +384,21 @@ export async function creerBouteille(sauce, renderer) {
       color: 0xcfcac2,
       roughness: 0.15,
       transparent: true,
-      opacity: 0.06, // très peu : au-delà, l'orange de la sauce vire au rose
+      opacity: 0.05, // très peu : au-delà, l'orange de la sauce vire au rose
       depthWrite: false,
     })
   );
   teinte.renderOrder = 2;
+  const bords = new THREE.Mesh(geoVerre, materiauBordsSombres());
+  bords.renderOrder = 3;
+  bords.userData.sansReflet = true;
   const reflets = new THREE.Mesh(
     geoVerre,
     new THREE.MeshPhysicalMaterial({
       color: 0x000000,
-      roughness: 0.05,
-      clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      envMapIntensity: 1.6,
+      roughness: 0.02,
+      ior: 1.5, // indice du verre : règle l'intensité des reflets selon l'angle
+      envMapIntensity: 1.5,
       transparent: true,
       depthWrite: false,
       // Mélange sur mesure : on AJOUTE la couleur (reflets) sans toucher
@@ -319,7 +412,7 @@ export async function creerBouteille(sauce, renderer) {
       blendDstAlpha: THREE.OneFactor,
     })
   );
-  reflets.renderOrder = 3;
+  reflets.renderOrder = 4;
 
   // d) Le bouchon noir strié
   const m = MESURES;
@@ -337,14 +430,17 @@ export async function creerBouteille(sauce, renderer) {
       ].map(([r, y]) => new THREE.Vector2(r, y)),
       64
     ),
-    new THREE.MeshStandardMaterial({
-      color: 0x141414,
-      roughness: 0.42,
+    // Plastique noir SATINÉ (pas brillant) : rugosité moyenne et reflet
+    // atténué, comme un vrai bouchon en polypropylène.
+    new THREE.MeshPhysicalMaterial({
+      color: 0x161514,
+      roughness: 0.58,
+      specularIntensity: 0.55,
       normalMap: textureStries(),
-      normalScale: new THREE.Vector2(0.6, 0.6),
+      normalScale: new THREE.Vector2(0.5, 0.5),
     })
   );
 
-  groupe.add(sauceMesh, etiquette, teinte, reflets, bouchon);
+  groupe.add(sauceMesh, etiquette, etiquetteOmbre, teinte, bords, reflets, bouchon);
   return groupe;
 }

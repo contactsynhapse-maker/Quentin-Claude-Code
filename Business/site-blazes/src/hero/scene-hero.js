@@ -14,10 +14,10 @@
  * ------------------------------------------------------------------
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { creerBouteille, MESURES } from '../three/bouteille.js';
 import { creerReflet } from '../three/reflet.js';
 import { creerOmbre } from '../three/ombre.js';
+import { creerEnvironnementStudio } from '../three/studio.js';
 
 const FOV = 20; // angle de vue étroit = "téléobjectif" : peu de déformation, rendu "photo produit"
 const VITESSE_ROTATION = 0.18; // radians par seconde : très lent
@@ -54,14 +54,13 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
 
   /* ---------- Scène et lumière ---------- */
   const scene = new THREE.Scene();
-  // Éclairage "studio photo" : une pièce virtuelle avec des panneaux
-  // lumineux, transformée en carte d'environnement. Elle crée les reflets
-  // réalistes sur le verre et le bouchon, sans aucun fichier à charger.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.9;
+  // Éclairage "studio photo" : softbox virtuelles transformées en carte
+  // d'environnement (voir three/studio.js). Ce sont elles qui dessinent
+  // les longues bandes de lumière sur le verre.
+  scene.environment = creerEnvironnementStudio(renderer);
+  scene.environmentIntensity = 1;
   // Une lumière principale en haut à gauche, pour modeler le volume
-  const cle = new THREE.DirectionalLight(0xfff4e8, 1.6);
+  const cle = new THREE.DirectionalLight(0xfff4e8, 1.3);
   cle.position.set(-4, 9, 6);
   scene.add(cle);
 
