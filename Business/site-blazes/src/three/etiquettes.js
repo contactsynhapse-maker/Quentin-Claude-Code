@@ -228,3 +228,35 @@ export async function creerTextureEtiquette(options, renderer, hauteDefinition =
   };
   return tex;
 }
+
+/**
+ * Texture du 4e côté (le dos) : du papier moucheté, avec une petite
+ * mention discrète. Sans elle, le dos de la bouteille montrerait le
+ * verre nu, ce qui faisait "étiquette manquante".
+ */
+export async function creerTextureDos(sauce, renderer) {
+  await polices();
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 1100;
+  const ctx = cv.getContext('2d');
+  // même échelle que l'étiquette principale (un panneau = 413 × 886)
+  ctx.setTransform(cv.width / PANNEAU, 0, 0, cv.height / REF_H, 0, 0);
+  papier(ctx, 0, 0, PANNEAU, REF_H);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = ENCRE;
+  ctx.font = `700 22px ${SERIF}`;
+  ctx.fillText('BLAZES · HOT SAUCES', PANNEAU / 2, 300);
+  ctx.fillStyle = ORANGE;
+  ctx.font = `italic 700 26px ${SERIF}`;
+  ctx.fillText(sauce ? sauce.nom : 'Ta sauce', PANNEAU / 2, 350);
+  ctx.fillStyle = ENCRE;
+  ctx.font = `400 19px ${SERIF}`;
+  ['Bien secouer avant emploi.', 'À conserver au frais', 'après ouverture.'].forEach((l, i) => ctx.fillText(l, PANNEAU / 2, 520 + i * 30));
+  ctx.font = `400 18px ${SERIF}`;
+  ctx.fillText('blazeshotsauces.com', PANNEAU / 2, 760);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}

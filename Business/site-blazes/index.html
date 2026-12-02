@@ -140,16 +140,28 @@
         </div>
         <div class="coffret__boite" aria-live="polite">
           <p class="coffret__fleche"><span class="coffret__fleche-icone" aria-hidden="true"></span><span class="coffret__fleche-texte">Choisis tes 4 sauces</span></p>
+          <!-- Le coffret en 3D (CSS) : 6 faces tirées des photos du vrai
+               coffret. Les fenêtres de la façade sont transparentes : on voit
+               les bouteilles à l'intérieur. -->
           <div class="boite">
-            <p class="boite__slogan">« Fait pour s'enflammer ! »</p>
-            <p class="boite__titre">The French <em>Ones !</em></p>
-            <div class="boite__fenetres">
-              <button class="boite__fenetre" type="button" aria-label="Emplacement 1 (vide)"></button>
-              <button class="boite__fenetre" type="button" aria-label="Emplacement 2 (vide)"></button>
-              <button class="boite__fenetre" type="button" aria-label="Emplacement 3 (vide)"></button>
-              <button class="boite__fenetre" type="button" aria-label="Emplacement 4 (vide)"></button>
+            <div class="boite__pivot">
+              <div class="boite3d">
+                <div class="boite3d__face boite3d__face--arriere"></div>
+                <div class="boite3d__face boite3d__face--fond"></div>
+                <div class="boite3d__fenetres">
+                  <button class="boite__fenetre" type="button" aria-label="Emplacement 1 (vide)"></button>
+                  <button class="boite__fenetre" type="button" aria-label="Emplacement 2 (vide)"></button>
+                  <button class="boite__fenetre" type="button" aria-label="Emplacement 3 (vide)"></button>
+                  <button class="boite__fenetre" type="button" aria-label="Emplacement 4 (vide)"></button>
+                </div>
+                <div class="boite3d__face boite3d__face--avant"></div>
+                <div class="boite3d__face boite3d__face--gauche"></div>
+                <div class="boite3d__face boite3d__face--droite"></div>
+                <div class="boite3d__face boite3d__face--dessus"></div>
+                <div class="boite3d__face boite3d__face--dessous"></div>
+              </div>
             </div>
-            <p class="boite__signature">by <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes" width="640" height="234" /></p>
+            <div class="boite__ombre" aria-hidden="true"></div>
           </div>
           <p class="coffret__compte"><span class="coffret__nombre">0</span> / 4</p>
         </div>

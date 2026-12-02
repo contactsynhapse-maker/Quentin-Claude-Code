@@ -21,7 +21,7 @@
  * ------------------------------------------------------------------
  */
 import * as THREE from 'three';
-import { creerTextureEtiquette } from './etiquettes.js';
+import { creerTextureEtiquette, creerTextureDos } from './etiquettes.js';
 
 /* ---------- 1. Mesures (relevées sur la photo) ---------- */
 export const MESURES = {
@@ -357,6 +357,19 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
     new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.9, side: THREE.BackSide })
   );
   // Ombrage doux sur les côtés de l'étiquette
+  // Le 4e côté (le dos) : papier blanc avec une petite mention
+  const matDos = new THREE.MeshPhysicalMaterial({
+    map: await creerTextureDos(sauce, renderer),
+    color: 0xf2efe9,
+    bumpMap: textureFibresPapier(),
+    bumpScale: 0.35,
+    roughness: 0.86,
+    specularIntensity: 0.35,
+    envMapIntensity: 0.8,
+  });
+  const dos = new THREE.Mesh(tour(ptsEtiquette, (Math.PI * 3) / 4, Math.PI / 2, SEGMENTS / 4), matDos);
+  uvALaLongueur(dos.geometry, ptsEtiquette.length, SEGMENTS / 4);
+
   // (léger : l'étiquette garde la même teinte quand la bouteille tourne)
   const etiquetteOmbre = new THREE.Mesh(geoEtiquette, materiauBordsSombres({ couleur: 0x3a3028, force: 0.12, puissance: 3 }));
   etiquetteOmbre.renderOrder = 1;
@@ -425,11 +438,13 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
     materiauBouchon(sauce?.bouchon ?? 'metal')
   );
 
-  groupe.add(sauceMesh, etiquette, etiquetteEnvers, etiquetteOmbre, teinte, bords, reflets, bouchon);
+  groupe.add(sauceMesh, etiquette, etiquetteEnvers, dos, etiquetteOmbre, teinte, bords, reflets, bouchon);
 
   // Changer de sauce sans recréer la bouteille (découverte de la gamme)
   groupe.userData.changerSauce = async (nouvelle) => {
     await texEtiquette.userData.redessiner({ sauce: nouvelle });
+    matDos.map.dispose();
+    matDos.map = await creerTextureDos(nouvelle, renderer);
     teinterSauce(nouvelle.couleurSauce);
     bouchon.material.dispose();
     bouchon.material = materiauBouchon(nouvelle.bouchon);

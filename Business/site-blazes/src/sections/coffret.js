@@ -92,39 +92,47 @@ export function initialiserCoffret({ animationsReduites }) {
 
   if (animationsReduites) return;
 
-  /* ---------- Arrivée du coffret, rejouée à CHAQUE passage ---------- */
+  /* ---------- Arrivée du coffret, à CHAQUE passage, dans les deux sens ----------
+   * En descendant : le coffret arrive de la droite en tournoyant et se pose.
+   * En remontant (ou en continuant vers le bas) : la même animation se
+   * joue À L'ENVERS, il repart vers la droite. On revient : il revient.
+   */
   const zone = document.querySelector('.coffret__boite');
+  const pivot = document.querySelector('.boite__pivot');
   const arrivee = gsap.timeline({ paused: true })
-    // le coffret arrive de haut à droite en tournoyant…
-    .fromTo(zone, { x: () => innerWidth * 0.35, y: -260, rotate: 28, rotateY: -70, scale: 0.55, opacity: 0 },
-      { x: 0, y: 0, rotate: 0, rotateY: 0, scale: 1, opacity: 1, duration: 1.3, ease: 'expo.out' })
-    // …et se pose avec un petit rebond
-    .fromTo(boite, { y: -18 }, { y: 0, duration: 0.7, ease: 'bounce.out' }, 0.75)
-    // puis la consigne avec sa flèche
-    .fromTo(fleche, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.1)
-    // et les sauces déjà choisies retombent dedans
-    .add(() => fenetres.forEach((f, k) => f.firstChild && gsap.delayedCall(k * 0.14, () => ecraser(f.firstChild))), 1.15);
-  const jouer = () => arrivee.restart();
-  const cacher = () => { arrivee.pause(0); gsap.set(zone, { opacity: 0 }); };
-  cacher();
+    // la boîte entière vole depuis le haut à droite…
+    .fromTo(zone, { x: () => innerWidth * 0.4, y: -240, rotation: 24, scale: 0.55, opacity: 0 },
+      { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 1.3, ease: 'expo.out' }, 0)
+    // …en tournant sur elle-même, en vraie 3D
+    .fromTo(boite, { rotationY: -200 }, { rotationY: 0, duration: 1.5, ease: 'expo.out' }, 0)
+    // la consigne avec sa flèche
+    .fromTo(fleche, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.0)
+    // les sauces déjà choisies retombent dedans (seulement à l'aller)
+    .add(() => {
+      if (!arrivee.reversed()) fenetres.forEach((f, k) => f.firstChild && gsap.delayedCall(0.1 + k * 0.14, () => ecraser(f.firstChild)));
+    }, 1.05);
+  arrivee.progress(0);
+  const venir = () => arrivee.timeScale(1).play();
+  const partir = () => arrivee.timeScale(1.7).reverse();
   ScrollTrigger.create({
     trigger: '.coffret',
     start: 'top 65%',
     end: 'bottom 25%',
-    onEnter: jouer,
-    onEnterBack: jouer,
-    onLeave: cacher,
-    onLeaveBack: cacher,
+    onEnter: venir,
+    onEnterBack: venir,
+    onLeave: partir,
+    onLeaveBack: partir,
   });
 
-  // Ensuite : la boîte s'incline doucement vers la souris (effet 3D)
+  // La boîte s'incline doucement vers la souris (en plus de son
+  // balancement continu, fait en CSS sur .boite3d)
   if (matchMedia('(pointer: fine)').matches) {
-    const rx = gsap.quickTo(boite, 'rotateX', { duration: 0.8, ease: 'power3.out' });
-    const ry = gsap.quickTo(boite, 'rotateY', { duration: 0.8, ease: 'power3.out' });
+    const rx = gsap.quickTo(pivot, 'rotationX', { duration: 0.9, ease: 'power3.out' });
+    const ry = gsap.quickTo(pivot, 'rotationY', { duration: 0.9, ease: 'power3.out' });
     zone.addEventListener('pointermove', (e) => {
       const r = zone.getBoundingClientRect();
-      ry(((e.clientX - r.left) / r.width - 0.5) * 16);
-      rx(-((e.clientY - r.top) / r.height - 0.5) * 12);
+      ry(((e.clientX - r.left) / r.width - 0.5) * 18);
+      rx(-((e.clientY - r.top) / r.height - 0.5) * 10);
     });
     zone.addEventListener('pointerleave', () => { rx(0); ry(0); });
   }
