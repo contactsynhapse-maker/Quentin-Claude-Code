@@ -147,9 +147,12 @@ function uvALaLongueur(geo, anneaux) {
 // Fabrique la texture complète de l'étiquette (tout le tour de la
 // bouteille) dans un <canvas> : la face avant vient de la photo, les
 // côtés et le dos sont "imprimés" en code (textes réels du site).
-async function textureEtiquette(urlFace, sauce, renderer) {
-  const L = 2048;
-  const H = 1024;
+async function textureEtiquette(urlFace, sauce, renderer, hauteDefinition) {
+  // Haute définition (ordinateur) : face avant à 1024 × 2048 px.
+  // Téléphone : moitié moins (4× moins de mémoire graphique).
+  const L = hauteDefinition ? 4096 : 2048;
+  const H = L / 2;
+  const k = L / 2048; // facteur d'échelle des textes des côtés
   const cv = document.createElement('canvas');
   cv.width = L;
   cv.height = H;
@@ -182,15 +185,15 @@ async function textureEtiquette(urlFace, sauce, renderer) {
   }
   // côté droit (u ≈ 0,75)
   cote(L * 0.75, [
-    [sauce.nom.toUpperCase(), '600 46px "Inter Tight Variable", sans-serif', rouge, -30],
-    ['Sauce piquante artisanale · 100 ml', '400 30px "Inter Tight Variable", sans-serif', encre, 25],
-    ['Fabriquée à Toulouse', '400 30px "Inter Tight Variable", sans-serif', encre, 70],
+    [sauce.nom.toUpperCase(), `600 ${46 * k}px "Inter Tight Variable", sans-serif`, rouge, -30 * k],
+    ['Sauce piquante artisanale · 100 ml', `400 ${30 * k}px "Inter Tight Variable", sans-serif`, encre, 25 * k],
+    ['Fabriquée à Toulouse', `400 ${30 * k}px "Inter Tight Variable", sans-serif`, encre, 70 * k],
   ]);
   // côté gauche (u ≈ 0,25)
   cote(L * 0.25, [
-    ['Ingrédients', '600 34px "Inter Tight Variable", sans-serif', rouge, -40],
-    [sauce.ingredients ?? '', '400 26px "Inter Tight Variable", sans-serif', encre, 5],
-    ['blazeshotsauces.com', '400 26px "Inter Tight Variable", sans-serif', encre, 55],
+    ['Ingrédients', `600 ${34 * k}px "Inter Tight Variable", sans-serif`, rouge, -40 * k],
+    [sauce.ingredients ?? '', `400 ${26 * k}px "Inter Tight Variable", sans-serif`, encre, 5 * k],
+    ['blazeshotsauces.com', `400 ${26 * k}px "Inter Tight Variable", sans-serif`, encre, 55 * k],
   ]);
 
   const tex = new THREE.CanvasTexture(cv);
@@ -318,9 +321,10 @@ function textureStries() {
 /**
  * @param {object} sauce      une entrée de config/sauces.js
  * @param {THREE.WebGLRenderer} renderer
+ * @param {{hauteDefinition?: boolean}} options  false sur téléphone
  * @returns {Promise<THREE.Group>} la bouteille, posée sur le sol (y = 0)
  */
-export async function creerBouteille(sauce, renderer) {
+export async function creerBouteille(sauce, renderer, { hauteDefinition = true } = {}) {
   const groupe = new THREE.Group();
   groupe.name = 'bouteille';
 
@@ -356,7 +360,7 @@ export async function creerBouteille(sauce, renderer) {
   const etiquette = new THREE.Mesh(
     geoEtiquette,
     new THREE.MeshPhysicalMaterial({
-      map: await textureEtiquette(sauce.bouteille.etiquette, sauce, renderer),
+      map: await textureEtiquette(sauce.bouteille.etiquette, sauce, renderer, hauteDefinition),
       bumpMap: textureFibresPapier(),
       bumpScale: 0.35,
       roughness: 0.86,

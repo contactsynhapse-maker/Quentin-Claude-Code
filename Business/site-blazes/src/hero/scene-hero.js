@@ -67,7 +67,7 @@ export async function lancerSceneHero({ hero, canvas, mot, sauce, animationsRedu
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
 
   /* ---------- Objets ---------- */
-  const bouteille = await creerBouteille(sauce, renderer);
+  const bouteille = await creerBouteille(sauce, renderer, { hauteDefinition: !tactile });
   const reflet = creerReflet(bouteille);
   const ombre = creerOmbre(1.6);
   scene.add(bouteille, reflet, ombre);
