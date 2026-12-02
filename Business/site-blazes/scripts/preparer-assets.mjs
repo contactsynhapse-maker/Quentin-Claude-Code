@@ -166,7 +166,10 @@ await sharp(SRC + 'logo.webp').resize({ width: 640 }).webp({ quality: 92, alphaQ
 await sharp(SRC + 'etiquette-perso.webp').webp({ quality: 90 }).toFile(OUT_ETIQ + 'etiquette-perso.webp');
 await sharp(SRC + 'coffret-face.webp').resize({ width: 900 }).webp({ quality: 84 }).toFile(OUT_MARQUE + 'coffret-face.webp');
 // Photo d'exemple pour l'étiquette personnalisée (le couple de leur site)
-await sharp(SRC + 'perso-photo-bouteille.webp').extract({ left: 510, top: 838, width: 175, height: 150 }).resize(350, 300).webp({ quality: 86 }).toFile(OUT_ETIQ + 'photo-perso-exemple.webp');
+await sharp(SRC + 'perso-photo-bouteille.webp').extract({ left: 510, top: 838, width: 175, height: 150 }).resize(350, 300)
+  // éclaircie : la photo d'origine est un peu sombre
+  .modulate({ brightness: 1.22, saturation: 1.05 }).gamma(1.15)
+  .webp({ quality: 86 }).toFile(OUT_ETIQ + 'photo-perso-exemple.webp');
 console.log('✔ logo + étiquette personnalisable');
 
 /* ---------- 3. Ingrédients détourés → éléments séparés ---------- */

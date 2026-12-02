@@ -44,21 +44,45 @@ const PHOTOS = {
   'oignon-coupe': { nom: 'oignon-coupe', max: 1, seuil: 244, ombre: false },
   'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombre: false }, // chair blanche
   'pomme-entiere': { nom: 'pomme-entiere', max: 1 },
+  'peche-entiere': { nom: 'peche-entiere', max: 1 },
+  'peche-coupee': { nom: 'peche-coupee', max: 1 },
+  'abricot-entier': { nom: 'abricot-entier', max: 1 },
+  'abricot-coupe': { nom: 'abricot-coupe', max: 1 },
+  'mangue-entiere': { nom: 'mangue-entiere', max: 1 },
+  'mangue-cubes': { nom: 'mangue-cubes', max: 1 },
+  'habanero-jaune': { nom: 'habanero-jaune', max: 3, ombreSat: 0.16 },
+  'habanero-orange': { nom: 'habanero-orange', max: 1, ombreSat: 0.16 },
+  'gingembre-racine': { nom: 'gingembre-racine', max: 1 },
+  'gingembre-racine-2': { nom: 'gingembre-racine-b', max: 1 },
+  'gingembre-morceaux': { nom: 'gingembre-morceau', max: 4 },
+  'citron-vert-entier': { nom: 'citron-vert', max: 3 },
+  'citron-vert-quartiers': { nom: 'citron-vert-quartier', max: 3 },
+  'romarin-brins': { nom: 'romarin', max: 4 },
+  'carolina-reaper': { nom: 'carolina-reaper', max: 1, ombreSat: 0.16 },
+  'piment-rondelles': { nom: 'piment-rondelle', max: 5 },
+  // fraises : déjà détourées sur fond gris, avec un liseré blanc → érosion plus forte
+  'fraise-coupee': { nom: 'fraise-coupee', max: 1, fondAuto: true, erosion: 6, ombre: false },
+  'fraise-entiere': { nom: 'fraise-entiere', max: 1, fondAuto: true, erosion: 6, ombre: false },
 };
 
-async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true }) {
+async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, fondAuto = false, erosion = 2 }) {
   let img = sharp(SRC + fichier + '.webp').flatten({ background: '#ffffff' });
   if (rogner) img = img.extract(rogner);
   const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
   const { width: L, height: H } = info;
   const N = L * H;
 
-  // 1. Le fond : pixels clairs et peu colorés, reliés aux bords
-  const clair = (i) => {
-    const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
-    const min = Math.min(r, g, b), max = Math.max(r, g, b);
-    return min > seuil && max - min < 22;
-  };
+  // 1. Le fond : pixels clairs et peu colorés, reliés aux bords.
+  //    fondAuto : le fond n'est pas blanc (gris…) → on prend la couleur
+  //    du coin en haut à gauche, et tout ce qui s'en approche est du fond.
+  const coin = [0, 1, 2].map((c) => data[c]);
+  const clair = fondAuto
+    ? (i) => Math.abs(data[i * 3] - coin[0]) + Math.abs(data[i * 3 + 1] - coin[1]) + Math.abs(data[i * 3 + 2] - coin[2]) < 36
+    : (i) => {
+        const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
+        const min = Math.min(r, g, b), max = Math.max(r, g, b);
+        return min > seuil && max - min < 22;
+      };
   const fond = new Uint8Array(N);
   const pile = [];
   const semer = (i) => { if (!fond[i] && clair(i)) { fond[i] = 1; pile.push(i); } };
@@ -77,9 +101,10 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
   // eux-mêmes gris-blanc (ail, oignon coupé), qu'on rognerait.
   if (ombre) {
     const gris = (i) => {
+      // ombreSat : tolérance de couleur (les ombres sur papier sont parfois un peu bleutées)
       const r = data[i * 3], g = data[i * 3 + 1], b = data[i * 3 + 2];
       const min = Math.min(r, g, b), max = Math.max(r, g, b);
-      return max > 150 && (max - min) / max < 0.09;
+      return max > 120 && (max - min) / max < ombreSat;
     };
     for (let i = 0; i < N; i++) if (fond[i]) pile.push(i);
     while (pile.length) {
@@ -128,7 +153,7 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
     for (let i = 0; i < N; i++) masque[i] = (o.tous ? !fond[i] : id[i] === o.n) ? 255 : 0;
     // Érosion de 2 px : on "rogne" le tout bord du sujet, là où les pixels
     // sont mélangés au fond blanc (sinon : liseré blanc autour du fruit)
-    for (let passe = 0; passe < 2; passe++) {
+    for (let passe = 0; passe < erosion; passe++) {
       const avant = Buffer.from(masque);
       for (let i = 0; i < N; i++) {
         if (!avant[i]) continue;
