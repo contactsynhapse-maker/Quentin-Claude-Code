@@ -1209,6 +1209,113 @@
 }
 
 /* ==================================================================
+   SECTION 5 bis · L'HISTOIRE
+   ================================================================== */
+.histoire__ecran {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--c-fond);
+}
+/* La scène (bouteille + photo) : agrandie / réduite par JavaScript */
+.histoire__scene {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.histoire__bouteille,
+.histoire__photo {
+  position: absolute;
+}
+.histoire__bouteille {
+  max-width: none;
+  height: auto;
+}
+.histoire__canvas {
+  width: 100%;
+  height: 100%;
+}
+.histoire__textes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Textes posés sur la vidéo : blancs, avec une ombre douce pour rester
+   lisibles sur le ciel */
+.histoire__texte {
+  position: absolute;
+  left: var(--gouttiere);
+  right: var(--gouttiere);
+  top: 13%; /* dans le ciel : le couple, au centre, reste visible */
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 30px rgb(60 20 0 / 0.45);
+}
+.histoire__texte .surtitre {
+  display: block;
+  margin-bottom: 18px;
+  color: rgb(255 255 255 / 0.85);
+}
+.histoire__accroche,
+.histoire__question {
+  display: block;
+  font-family: var(--f-display);
+  font-size: clamp(2.6rem, 6.5vw, 6.5rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+.histoire__texte--2 {
+  opacity: 0;
+}
+/* La révélation finale, à gauche de la bouteille */
+.histoire__fin {
+  position: absolute;
+  left: var(--gouttiere);
+  top: 50%;
+  translate: 0 -50%;
+  max-width: 40%;
+  opacity: 0;
+  pointer-events: auto;
+}
+.histoire__titre {
+  margin: 0 0 32px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(3rem, 7.5vw, 7.5rem);
+  line-height: 1;
+  text-transform: uppercase;
+}
+@media (max-aspect-ratio: 4/5) {
+  .histoire__fin {
+    top: 96px;
+    translate: none;
+    max-width: none;
+    right: var(--gouttiere);
+  }
+  .histoire__titre {
+    font-size: clamp(2.6rem, 12vw, 3.6rem);
+    margin-bottom: 14px;
+  }
+}
+/* Version sans animation (réglage "moins d'animations") */
+.histoire--statique .histoire__photo,
+.histoire--statique .histoire__texte {
+  display: none;
+}
+.histoire--statique .histoire__fin {
+  opacity: 1;
+}
+.histoire--statique .histoire__bouteille {
+  right: 8%;
+  top: 6%;
+  height: 88%;
+  width: auto;
+}
+
+/* ==================================================================
    SECTION 6 · LA SAUCE PERSONNALISÉE
    ================================================================== */
 .perso {

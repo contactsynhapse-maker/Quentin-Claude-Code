@@ -19,6 +19,7 @@ import { initialiserTitreGamme } from './sections/titreGamme.js';
 import { initialiserPageSauce } from './sections/pageSauce.js';
 import { initialiserGrille } from './sections/grille.js';
 import { initialiserCoffret } from './sections/coffret.js';
+import { initialiserHistoire } from './sections/histoire.js';
 import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
 
@@ -71,6 +72,7 @@ initialiserTitreGamme({ animationsReduites });
 const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis });
 initialiserGrille({ animationsReduites, webgl, pageSauce });
 initialiserCoffret({ animationsReduites });
+initialiserHistoire({ animationsReduites }).then(() => ScrollTrigger.refresh());
 initialiserPerso({ animationsReduites, webgl });
 initialiserInteractions({ animationsReduites });
 // Quand tout est chargé (images, polices), on recalcule les positions

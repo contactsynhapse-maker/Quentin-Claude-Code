@@ -16,20 +16,41 @@
     <canvas id="c" width="600" height="1100"></canvas>
     <script type="module">
       import { creerVitrine } from '/src/three/vitrine3d.js';
-      import { parId } from '/src/config/sauces.js';
+      import { parId, personnalisee } from '/src/config/sauces.js';
       const params = new URLSearchParams(location.search);
       const id = params.get('id');
+      // Taille de l'image (par défaut 600 × 1100)
+      const cv = document.getElementById('c');
+      cv.width = Number(params.get('l') ?? 600);
+      cv.height = Number(params.get('h') ?? 1100);
+      cv.style.width = cv.width + 'px';
+      cv.style.height = cv.height + 'px';
+      // Bouteille personnalisée ?perso=1 ; &test=1 : photo magenta unie
+      // (sert à repérer précisément où tombe la photo sur l'image)
+      let perso = null;
+      if (params.get('perso')) {
+        let photo;
+        if (params.get('test')) {
+          const t = document.createElement('canvas');
+          t.width = 40; t.height = 30;
+          const x = t.getContext('2d'); x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 40, 30);
+          photo = t.toDataURL();
+        }
+        const saveur = personnalisee.saveurs[0];
+        perso = { nom: 'Léa & Tom', texte: 'Pour notre mariage !', ingredients: saveur.ingredients, couleur: saveur.couleur, photo };
+      }
       const angle = Number(params.get('angle') ?? -0.32); // -0.32 = trois-quarts ; 0 = de face
       await document.fonts.ready;
-      const v = await creerVitrine(document.getElementById('c'), {
-        sauces: [parId(id)],
+      const v = await creerVitrine(cv, {
+        sauces: perso ? [] : [parId(id)],
+        perso,
         capture: true,
         // bouteille centrée, sol à 86 % de la hauteur, 80 % de la hauteur
         cadrage: () => ({ x: 0.5, sol: 0.86, hauteur: 0.8 }),
       });
       v.postes[0].bouteille.rotation.y = angle;
       v.rendre();
-      window.__image = document.getElementById('c').toDataURL('image/png');
+      window.__image = cv.toDataURL('image/png');
     </script>
   </body>
 </html>

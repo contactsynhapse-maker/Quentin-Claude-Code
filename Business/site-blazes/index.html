@@ -167,6 +167,32 @@
         </div>
       </section>
 
+      <!-- ============ SECTION 5 bis · L'HISTOIRE (intro de la sauce personnalisée) ============
+           Section épinglée, tout suit le scroll (dans les deux sens) :
+           1. la vidéo du couple avance image par image (plan large → gros plan) ;
+           2. "dézoom" : on découvre que ce gros plan était la photo imprimée
+              sur l'étiquette d'une bouteille personnalisée ;
+           3. révélation : "Ta sauce. Ton histoire." -->
+      <section class="histoire" id="histoire" aria-labelledby="histoire-titre">
+        <div class="histoire__ecran">
+          <div class="histoire__scene">
+            <img class="histoire__bouteille" src="/histoire/bouteille-perso.webp" alt="Bouteille Blazes personnalisée avec la photo d'un couple et l'étiquette « Léa & Tom »" width="900" height="1650" loading="lazy" decoding="async" />
+            <div class="histoire__photo"><canvas class="histoire__canvas" aria-hidden="true"></canvas></div>
+          </div>
+          <div class="histoire__textes">
+            <p class="histoire__texte histoire__texte--1">
+              <span class="surtitre">Sauce personnalisée</span>
+              <span class="histoire__accroche">Chaque sauce<br />a son histoire.</span>
+            </p>
+            <p class="histoire__texte histoire__texte--2"><span class="histoire__question">Et si la prochaine,<br />c'était la tienne&nbsp;?</span></p>
+            <div class="histoire__fin">
+              <h2 class="histoire__titre" id="histoire-titre">Ta sauce.<br />Ton histoire.</h2>
+              <a class="lien-fleche" href="#personnaliser">Crée la tienne <span aria-hidden="true">↓</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ SECTION 6 · LA SAUCE PERSONNALISÉE ============ -->
       <section class="perso" id="personnaliser" aria-labelledby="perso-titre">
         <div class="perso__scene">
@@ -174,7 +200,7 @@
         </div>
         <div class="perso__texte">
           <p class="surtitre revele">Sauce personnalisée · 17,90 €</p>
-          <h2 class="perso__titre revele" id="perso-titre">Ta sauce.<br />Ton étiquette.</h2>
+          <h2 class="perso__titre revele" id="perso-titre">Crée<br />la tienne.</h2>
           <p class="perso__description revele">
             Anniversaire, mariage, cadeau d'invités ou d'entreprise : compose ta recette et ton étiquette,
             on la prépare à la main, rien que pour toi. Essaie, l'étiquette change en direct.
