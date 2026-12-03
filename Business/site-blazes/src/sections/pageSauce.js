@@ -69,7 +69,7 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
   async function preparer3D() {
     if (vitrine || !webgl) return vitrine;
     const { creerVitrine } = await import('../three/vitrine3d.js');
-    vitrine = await creerVitrine(page.querySelector('.page-sauce__canvas'), { sauces: [sauces[0], sauces[1]], cadrage });
+    vitrine = await creerVitrine(page.querySelector('.page-sauce__canvas'), { sauces: [sauces[0], sauces[1]], cadrage, pleinEcran: true });
     vitrine.postes.forEach((p, k) => (p.indice = k));
     let temps = 0;
     vitrine.avantRendu = (dt) => {
@@ -140,7 +140,17 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
     gsap.timeline()
       .fromTo(page, { clipPath: cercle(0) }, { clipPath: cercle(Math.hypot(innerWidth, innerHeight)), duration: 0.9, ease: 'expo.inOut' })
       .to(etat, { entree: 1, duration: 1.4, ease: 'expo.out' }, 0.25)
-      .add(() => afficher(i, true), 0.7);
+      .add(() => afficher(i, true), 0.7)
+      .add(() => prechargerSuivante(i), 1.5);
+  }
+
+  // Pendant que l'on regarde une sauce, on prépare DÉJÀ la suivante sur
+  // la bouteille libre (hors champ) : au clic, elle est prête, pas d'à-coup.
+  function prechargerSuivante(i, sens = 1) {
+    if (!vitrine) return;
+    const suivante = (i + sens + N) % N;
+    // petite pause pour laisser l'animation en cours finir tranquillement
+    setTimeout(() => ouverte && !enMouvement && assurer(suivante, i), 350);
   }
 
   /* ---------- Changer de sauce ---------- */
@@ -163,6 +173,7 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
         etat.de = cible;
         afficher(cible, true);
         enMouvement = false;
+        prechargerSuivante(cible, sens);
       },
     });
   }

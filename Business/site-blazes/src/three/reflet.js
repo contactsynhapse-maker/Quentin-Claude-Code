@@ -70,6 +70,27 @@ export function creerReflet(objet, { opacite = 0.16, hauteurFondu = 2.6 } = {}) 
   reflet.scale.y = -1; // le miroir
   reflet.add(copie);
 
+  // Après un changement de sauce : le reflet reprend les nouvelles
+  // textures et couleurs de l'original. On met à jour les matériaux
+  // EXISTANTS (au lieu d'en recréer) : la carte graphique n'a pas à
+  // recompiler ses programmes → pas d'à-coup.
+  const originaux = [];
+  const copies = [];
+  objet.traverse((o) => o.isMesh && originaux.push(o));
+  copie.traverse((o) => o.isMesh && copies.push(o));
+  reflet.userData.synchroniser = () => {
+    originaux.forEach((o, k) => {
+      const c = copies[k];
+      if (!c || o.userData.sansReflet) return;
+      const src = o.material;
+      const dst = c.material;
+      for (const cle of ['map', 'bumpMap', 'normalMap']) if (src[cle] && dst[cle] !== src[cle]) dst[cle] = src[cle];
+      if (src.color) dst.color.copy(src.color);
+      if (src.emissive) dst.emissive.copy(src.emissive);
+      if ('metalness' in src) { dst.metalness = src.metalness; dst.roughness = src.roughness; }
+    });
+  };
+
   // À appeler à chaque image : le reflet copie la rotation de l'original
   reflet.userData.suivre = () => {
     copie.position.copy(objet.position);

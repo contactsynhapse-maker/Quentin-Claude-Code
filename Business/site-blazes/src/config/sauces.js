@@ -117,7 +117,7 @@ export const sauces = [
     ingredients: 'Mangue (47,8 %), poivron jaune, citron, habanero jaune (10,6 %), vinaigre de cidre, agave, ail, sel',
     couleurSauce: '#efa012',
     couleurBandeau: '#e2ab2c',
-    visuels: [ingr('mangue-cubes-1'), ingr('mangue-entiere-1'), ingr('habanero-jaune-2', 0.8)],
+    visuels: [ingr('mangue-cubes-1'), ingr('mangue-entiere-1'), ingr('habanero-jaune-2', 1.15)],
   },
   {
     id: 'hot-kiss',

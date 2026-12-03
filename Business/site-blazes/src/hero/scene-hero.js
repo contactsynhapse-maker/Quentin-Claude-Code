@@ -52,7 +52,7 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
   });
   // Densité de pixels plafonnée : au-delà de 2 (1,5 sur téléphone),
   // l'œil ne voit plus la différence mais la batterie, si.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, tactile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // canvas plein écran : 1,5 suffit, et c'est bien plus fluide
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // "Neutral" : réglage des couleurs qui respecte les teintes réelles du
   // produit (les autres modes ont tendance à délaver ou saturer).

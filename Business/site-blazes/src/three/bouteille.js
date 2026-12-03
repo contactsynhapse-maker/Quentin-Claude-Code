@@ -316,12 +316,15 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
   });
   function teinterSauce(couleur) {
     const pulpe = texturesPulpe(couleur);
+    const premiere = !matSauce.map;
     matSauce.map?.dispose();
     matSauce.bumpMap?.dispose();
     matSauce.map = pulpe.map;
     matSauce.bumpMap = pulpe.bumpMap;
-    matSauce.emissive = new THREE.Color(couleur);
-    matSauce.needsUpdate = true;
+    matSauce.emissive.set(couleur);
+    // (needsUpdate seulement la 1re fois : ensuite on remplace une texture
+    // par une autre, ce qui ne demande pas de recompiler le shader)
+    if (premiere) matSauce.needsUpdate = true;
   }
   teinterSauce(couleurInitiale);
   const sauceMesh = new THREE.Mesh(tour(profilSauce()), matSauce);
@@ -437,6 +440,9 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
     ),
     materiauBouchon(sauce?.bouchon ?? 'metal')
   );
+  // Les deux matériaux de bouchon, créés une fois puis échangés (pas de recompilation)
+  const matsBouchon = { [sauce?.bouchon ?? 'metal']: bouchon.material };
+  const matBouchon = (type) => (matsBouchon[type] ??= materiauBouchon(type));
 
   groupe.add(sauceMesh, etiquette, etiquetteEnvers, dos, etiquetteOmbre, teinte, bords, reflets, bouchon);
 
@@ -446,9 +452,12 @@ export async function creerBouteille(sauce, renderer, { hauteDefinition = true, 
     matDos.map.dispose();
     matDos.map = await creerTextureDos(nouvelle, renderer);
     teinterSauce(nouvelle.couleurSauce);
-    bouchon.material.dispose();
-    bouchon.material = materiauBouchon(nouvelle.bouchon);
+    bouchon.material = matBouchon(nouvelle.bouchon);
     groupe.userData.sauce = nouvelle;
+    // On envoie tout de suite les nouvelles images à la carte graphique,
+    // même si la bouteille est encore cachée : sinon l'envoi se ferait à
+    // sa première apparition… et provoquerait un petit à-coup.
+    for (const t of [texEtiquette, matDos.map, matSauce.map, matSauce.bumpMap]) renderer.initTexture(t);
   };
   // Réimprimer l'étiquette personnalisée (texte tapé par le visiteur)
   groupe.userData.changerPerso = async (p) => {

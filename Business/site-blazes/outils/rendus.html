@@ -17,7 +17,9 @@
     <script type="module">
       import { creerVitrine } from '/src/three/vitrine3d.js';
       import { parId } from '/src/config/sauces.js';
-      const id = new URLSearchParams(location.search).get('id');
+      const params = new URLSearchParams(location.search);
+      const id = params.get('id');
+      const angle = Number(params.get('angle') ?? -0.32); // -0.32 = trois-quarts ; 0 = de face
       await document.fonts.ready;
       const v = await creerVitrine(document.getElementById('c'), {
         sauces: [parId(id)],
@@ -25,7 +27,7 @@
         // bouteille centrée, sol à 86 % de la hauteur, 80 % de la hauteur
         cadrage: () => ({ x: 0.5, sol: 0.86, hauteur: 0.8 }),
       });
-      v.postes[0].bouteille.rotation.y = -0.32; // trois-quarts face
+      v.postes[0].bouteille.rotation.y = angle;
       v.rendre();
       window.__image = document.getElementById('c').toDataURL('image/png');
     </script>

@@ -42,21 +42,21 @@ const PHOTOS = {
   'cannelle-poudre-batons': { nom: 'cannelle-poudre', max: 3 },
   'oignon-entier': { nom: 'oignon-entier', max: 1 },
   'oignon-coupe': { nom: 'oignon-coupe', max: 1, seuil: 244, ombre: false },
-  'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombreSat: 0.34, ombreMin: 190, ombreBas: 0.62 }, // reflet rosé sous la pomme
-  'pomme-entiere': { nom: 'pomme-entiere', max: 1 },
-  'peche-entiere': { nom: 'peche-entiere', max: 1 },
-  'peche-coupee': { nom: 'peche-coupee', max: 1 },
-  'abricot-entier': { nom: 'abricot-entier', max: 1 },
-  'abricot-coupe': { nom: 'abricot-coupe', max: 1 },
-  'mangue-entiere': { nom: 'mangue-entiere', max: 1, ombreSat: 0.45, ombreMin: 70, ombreBas: 0.55 },
+  'pomme-coupee': { nom: 'pomme-coupee', max: 1, ombreSat: 0.34, ombreMin: 190, ombreBas: 0.62, teinte: { saturation: 0.8, brightness: 0.88 } }, // reflet rosé sous la pomme
+  'pomme-entiere': { nom: 'pomme-entiere', max: 1, teinte: { saturation: 0.8, brightness: 0.88 } },
+  'peche-entiere': { nom: 'peche-entiere', max: 1, teinte: { saturation: 0.8, brightness: 0.95 } },
+  'peche-coupee': { nom: 'peche-coupee', max: 1, teinte: { saturation: 0.8, brightness: 0.95 } },
+  'abricot-entier': { nom: 'abricot-entier', max: 1, teinte: { saturation: 0.8, brightness: 0.95 } },
+  'abricot-coupe': { nom: 'abricot-coupe', max: 1, teinte: { saturation: 0.8, brightness: 0.95 } },
+  'mangue-entiere': { nom: 'mangue-entiere', max: 1, ombreSat: 0.4, ombreMin: 50, ombreBas: 0.66, erosion: 3 }, // ombre seulement sous la mangue, très saturée ailleurs
   'mangue-cubes': { nom: 'mangue-cubes', max: 1 },
   'habanero-jaune': { nom: 'habanero-jaune', max: 3, ombreSat: 0.42, ombreMin: 185 }, // ombre orangée
   'habanero-orange': { nom: 'habanero-orange', max: 1, ombreSat: 0.42, ombreMin: 185 },
   'gingembre-racine': { nom: 'gingembre-racine', max: 1 },
   'gingembre-racine-2': { nom: 'gingembre-racine-b', max: 1 },
   'gingembre-morceaux': { nom: 'gingembre-morceau', max: 4 },
-  'citron-vert-entier': { nom: 'citron-vert', max: 3 },
-  'citron-vert-quartiers': { nom: 'citron-vert-quartier', max: 3 },
+  'citron-vert-entier': { nom: 'citron-vert', max: 3, teinte: { saturation: 0.68, brightness: 0.92 } },
+  'citron-vert-quartiers': { nom: 'citron-vert-quartier', max: 3, teinte: { saturation: 0.66, brightness: 0.9 } },
   'romarin-brins': { nom: 'romarin', max: 4 },
   'carolina-reaper': { nom: 'carolina-reaper', max: 1, ombreSat: 0.16 },
   'piment-rondelles': { nom: 'piment-rondelle', max: 5 },
@@ -65,7 +65,7 @@ const PHOTOS = {
   // rondelles : seulement les 3 de droite (à gauche, le filigrane se voit)
   'piment-rondelles-2': { nom: 'rondelle', max: 3, trous: true, rogner: { left: 155, top: 0, width: 345, height: 348 } },
   'poire-entiere-2': { nom: 'poire-feuille', max: 1, ombreSat: 0.3, ombreMin: 150, ombreBas: 0.8 },
-  'poire-demi': { nom: 'poire-demi', max: 1, ombre: false, seuil: 236 },
+  'poire-demi': { nom: 'poire-demi', max: 1, seuil: 236, ombreSat: 0.12, ombreMin: 140, ombreBas: 0.62, erosion: 3 }, // ombre grise sous la demi-poire
   'habanero-rouge': { nom: 'habanero-rouge', max: 1, ombreSat: 0.3, ombreMin: 170 },
   'habanero-rouge-2': { nom: 'habanero-rouge-b', max: 1, ombreSat: 0.3, ombreMin: 170 },
   // ail : sujets presque blancs → seuil très haut, pas de chasse aux ombres grises
@@ -81,7 +81,7 @@ const PHOTOS = {
   'fraise-entiere': { nom: 'fraise-entiere', max: 1, fondAuto: true, erosion: 6, ombre: false },
 };
 
-async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, ombreMin = 120, ombreBas = 0, fondAuto = false, erosion = 2, trous = false }) {
+async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, rogner, ombre = true, ombreSat = 0.09, ombreMin = 120, ombreBas = 0, fondAuto = false, erosion = 2, trous = false, teinte = null }) {
   let img = sharp(SRC + fichier + '.webp').flatten({ background: '#ffffff' });
   if (rogner) img = img.extract(rogner);
   const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
@@ -198,9 +198,12 @@ async function detourer(fichier, { nom, max = 1, seuil = 232, ensemble = false, 
     const zone = { left: Math.max(0, o.x0 - m), top: Math.max(0, o.y0 - m) };
     zone.width = Math.min(L, o.x1 + m) - zone.left;
     zone.height = Math.min(H, o.y1 + m) - zone.top;
-    await sharp(rgba, { raw: { width: L, height: H, channels: 4 } })
+    let sortie = sharp(rgba, { raw: { width: L, height: H, channels: 4 } })
       .extract(zone)
-      .resize({ width: 420, height: 420, fit: 'inside', withoutEnlargement: true })
+      .resize({ width: 420, height: 420, fit: 'inside', withoutEnlargement: true });
+    // teinte : couleurs plus naturelles (photos de banque souvent trop "flashy")
+    if (teinte) sortie = sortie.modulate(teinte);
+    await sortie
       .webp({ quality: 86, alphaQuality: 90 })
       .toFile(OUT + `${nom}-${k + 1}.webp`);
   }

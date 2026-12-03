@@ -34,7 +34,7 @@ const HT = MESURES.hauteurTotale;
  *                  hauteur = taille de la bouteille.
  *   capture      : true pour pouvoir lire l'image (génération des rendus)
  */
-export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false }) {
+export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false, pleinEcran = false }) {
   const tactile = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -43,7 +43,9 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: capture,
   });
-  renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, tactile ? 1.5 : 2));
+  // plein écran : densité plafonnée à 1,5 (fluide sur les écrans Retina) ;
+  // petites vignettes : jusqu'à 2 (net)
+  renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, tactile || pleinEcran ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
 
@@ -62,12 +64,10 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
     const bouteille = await creerBouteille(s, renderer, { ...options, perso });
     const ombre = creerOmbre(1.6);
     const poste = { bouteille, ombre, reflet: null };
-    poste.refaireReflet = () => {
-      if (poste.reflet) scene.remove(poste.reflet);
-      poste.reflet = creerReflet(bouteille);
-      scene.add(poste.reflet);
-    };
-    poste.refaireReflet();
+    poste.reflet = creerReflet(bouteille);
+    scene.add(poste.reflet);
+    // (nom historique : met à jour le reflet après un changement de sauce)
+    poste.refaireReflet = () => poste.reflet.userData.synchroniser();
     scene.add(bouteille, ombre);
     postes.push(poste);
   }

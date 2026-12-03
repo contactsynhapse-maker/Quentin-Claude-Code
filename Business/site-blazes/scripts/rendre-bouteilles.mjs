@@ -19,7 +19,10 @@ import { sauces } from '../src/config/sauces.js';
 
 const PORT = 5199;
 const SORTIE = new URL('../public/bouteilles/', import.meta.url).pathname;
+// versions DE FACE : pour les fenêtres du coffret (la boîte est déjà de biais)
+const SORTIE_FACE = new URL('../public/bouteilles-face/', import.meta.url).pathname;
 mkdirSync(SORTIE, { recursive: true });
+mkdirSync(SORTIE_FACE, { recursive: true });
 
 // 1. On lance le serveur de développement (il sert la page outil)
 const serveur = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
@@ -35,11 +38,13 @@ const navigateur = await chromium.launch({
 const page = await navigateur.newPage({ viewport: { width: 600, height: 1100 } });
 try {
   for (const s of sauces) {
-    await page.goto(`http://localhost:${PORT}/outils/rendus.html?id=${s.id}`);
-    await page.waitForFunction(() => window.__image, null, { timeout: 60000 });
-    const dataUrl = await page.evaluate(() => window.__image);
-    const png = Buffer.from(dataUrl.split(',')[1], 'base64');
-    await sharp(png).webp({ quality: 88, alphaQuality: 95 }).toFile(SORTIE + `${s.id}.webp`);
+    for (const [angle, dossier] of [[-0.32, SORTIE], [0, SORTIE_FACE]]) {
+      await page.goto(`http://localhost:${PORT}/outils/rendus.html?id=${s.id}&angle=${angle}`);
+      await page.waitForFunction(() => window.__image, null, { timeout: 60000 });
+      const dataUrl = await page.evaluate(() => window.__image);
+      const png = Buffer.from(dataUrl.split(',')[1], 'base64');
+      await sharp(png).webp({ quality: 88, alphaQuality: 95 }).toFile(dossier + `${s.id}.webp`);
+    }
     console.log('✔', s.id);
   }
 } finally {

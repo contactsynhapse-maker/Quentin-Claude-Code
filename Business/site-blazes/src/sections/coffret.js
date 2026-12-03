@@ -72,7 +72,7 @@ export function initialiserCoffret({ animationsReduites }) {
     const s = sauces.find((x) => x.id === b.dataset.id);
     contenu[k] = s;
     const f = fenetres[k];
-    f.innerHTML = `<img src="/bouteilles/${s.id}.webp" alt="" />`;
+    f.innerHTML = `<img src="/bouteilles-face/${s.id}.webp" alt="" />`; // version de face
     if (!animationsReduites) ecraser(f.firstChild);
     rafraichir();
   });
@@ -131,8 +131,9 @@ export function initialiserCoffret({ animationsReduites }) {
     const ry = gsap.quickTo(pivot, 'rotationY', { duration: 0.9, ease: 'power3.out' });
     zone.addEventListener('pointermove', (e) => {
       const r = zone.getBoundingClientRect();
-      ry(((e.clientX - r.left) / r.width - 0.5) * 18);
-      rx(-((e.clientY - r.top) / r.height - 0.5) * 10);
+      // inclinaison discrète (au-delà, on devine que les bouteilles sont des images)
+      ry(((e.clientX - r.left) / r.width - 0.5) * 8);
+      rx(-((e.clientY - r.top) / r.height - 0.5) * 5);
     });
     zone.addEventListener('pointerleave', () => { rx(0); ry(0); });
   }

@@ -64,10 +64,11 @@ const W = 1100, H = 812, D = 300;
 const FACE = 'coffret-face-photo.webp';
 const DOS = 'coffret-dos-photo.webp';
 const quads = {
-  avant: [[97, 178], [550, 174], [527, 501], [123, 502]],
-  dessus: [[126, 127], [528, 119], [550, 174], [97, 178]],
+  // (coins rentrés de 2-3 px : sinon un liseré du fond blanc de la photo apparaît)
+  avant: [[99, 180], [547, 176], [524, 498], [125, 499]],
+  dessus: [[128, 129], [526, 121], [547, 176], [99, 180]],
   arriere: [[66, 52], [402, 46], [420, 458], [66, 315]],
-  cote: [[402, 46], [467, 30], [470, 397], [420, 458]],
+  cote: [[404, 49], [465, 33], [468, 395], [421, 455]],
 };
 
 // Le papier kraft de la photo est un peu terne : on le réchauffe et on le
@@ -96,5 +97,6 @@ await sharp(avant).webp({ quality: 80 }).toFile(OUT + 'avant-plein.webp');
 // 2. Dessus, arrière, côté
 await finir(await redresser(FACE, quads.dessus, W, D)).webp({ quality: 86 }).toFile(OUT + 'dessus.webp');
 await finir(await redresser(DOS, quads.arriere, W, H)).webp({ quality: 84 }).toFile(OUT + 'arriere.webp');
-await finir(await redresser(DOS, quads.cote, D, H)).webp({ quality: 86 }).toFile(OUT + 'cote.webp');
+// le côté (pictos + QR code) est petit sur la photo : on renforce la netteté
+await finir(await redresser(DOS, quads.cote, D, H)).sharpen({ sigma: 1.6, m1: 1.5, m2: 3 }).webp({ quality: 90 }).toFile(OUT + 'cote.webp');
 console.log('✔ faces du coffret dans src/assets/coffret/');

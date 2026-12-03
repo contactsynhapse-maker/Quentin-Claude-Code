@@ -20,7 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function initialiserScroll() {
   const lenis = new Lenis({
-    lerp: 0.085, // inertie : plus c'est petit, plus le scroll "glisse"
+    lerp: 0.11, // inertie : plus c'est petit, plus le scroll "glisse" (trop petit = sensation de retard)
     anchors: true, // les liens #ancre défilent en douceur
     respectReducedMotion: true, // scroll normal si l'utilisateur a réduit les animations
   });
