@@ -92,28 +92,34 @@ export function initialiserCoffret({ animationsReduites }) {
 
   if (animationsReduites) return;
 
-  /* ---------- Arrivée du coffret, à CHAQUE passage, dans les deux sens ----------
-   * En descendant : le coffret arrive de la droite en tournoyant et se pose.
-   * En remontant (ou en continuant vers le bas) : la même animation se
-   * joue À L'ENVERS, il repart vers la droite. On revient : il revient.
+  /* ---------- Arrivée / départ du coffret, à chaque passage ----------
+   * Il arrive en volant depuis le haut à droite en tournant sur lui-même,
+   * et REPART PAR LE MÊME CHEMIN (haut à droite, en tournant) quand on
+   * quitte la section, vers le haut comme vers le bas. On revient : il
+   * revient. Les sauces déjà choisies restent dedans, sans rejouer leur
+   * chute (elle ne se joue qu'au moment où on les choisit).
    */
   const zone = document.querySelector('.coffret__boite');
   const pivot = document.querySelector('.boite__pivot');
-  const arrivee = gsap.timeline({ paused: true })
-    // la boîte entière vole depuis le haut à droite…
-    .fromTo(zone, { x: () => innerWidth * 0.4, y: -240, rotation: 24, scale: 0.55, opacity: 0 },
-      { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, duration: 1.3, ease: 'expo.out' }, 0)
-    // …en tournant sur elle-même, en vraie 3D
-    .fromTo(boite, { rotationY: -200 }, { rotationY: 0, duration: 1.5, ease: 'expo.out' }, 0)
-    // la consigne avec sa flèche
-    .fromTo(fleche, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, 1.0)
-    // les sauces déjà choisies retombent dedans (seulement à l'aller)
-    .add(() => {
-      if (!arrivee.reversed()) fenetres.forEach((f, k) => f.firstChild && gsap.delayedCall(0.1 + k * 0.14, () => ecraser(f.firstChild)));
-    }, 1.05);
-  arrivee.progress(0);
-  const venir = () => arrivee.timeScale(1).play();
-  const partir = () => arrivee.timeScale(1.7).reverse();
+  const AILLEURS = { x: () => innerWidth * 0.4, y: -240, rotation: 24, scale: 0.55, opacity: 0 };
+  const POSE = { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 };
+  gsap.set(zone, AILLEURS);
+  gsap.set(boite, { rotationY: -200 });
+  gsap.set(fleche, { opacity: 0 });
+
+  function venir() {
+    gsap.killTweensOf([zone, boite, fleche]);
+    gsap.to(zone, { ...POSE, duration: 1.3, ease: 'expo.out' });
+    gsap.to(boite, { rotationY: 0, duration: 1.5, ease: 'expo.out' });
+    gsap.to(fleche, { opacity: 1, y: 0, duration: 0.6, delay: 0.9, ease: 'power3.out' });
+  }
+  function partir() {
+    gsap.killTweensOf([zone, boite, fleche]);
+    // même trajet qu'à l'arrivée, à l'envers : accélère en partant (power3.in)
+    gsap.to(zone, { ...AILLEURS, duration: 0.9, ease: 'power3.in' });
+    gsap.to(boite, { rotationY: -200, duration: 0.9, ease: 'power3.in' });
+    gsap.to(fleche, { opacity: 0, y: 12, duration: 0.3 });
+  }
   ScrollTrigger.create({
     trigger: '.coffret',
     start: 'top 65%',
