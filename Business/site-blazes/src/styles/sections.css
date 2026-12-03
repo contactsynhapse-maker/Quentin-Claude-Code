@@ -1110,7 +1110,8 @@
   transform-style: preserve-3d;
   transform: translateZ(calc(var(--d) * 0.34)); /* juste derrière la façade : les bouteilles restent bien dans leur fenêtre */
 }
-.boite__fenetre {
+.boite__fenetre,
+.boite__zone {
   position: absolute;
   top: 34.5%;
   width: 15.4%;
@@ -1118,12 +1119,27 @@
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: pointer;
 }
-.boite__fenetre:nth-child(1) { left: 7.7%; }
-.boite__fenetre:nth-child(2) { left: 30.9%; }
-.boite__fenetre:nth-child(3) { left: 54.2%; }
-.boite__fenetre:nth-child(4) { left: 77.3%; }
+.boite__fenetre { pointer-events: none; }
+.boite__zone { cursor: pointer; border-radius: 9% / 4%; }
+.boite__fenetre:nth-child(1), .boite__zone:nth-child(1) { left: 7.7%; }
+.boite__fenetre:nth-child(2), .boite__zone:nth-child(2) { left: 30.9%; }
+.boite__fenetre:nth-child(3), .boite__zone:nth-child(3) { left: 54.2%; }
+.boite__fenetre:nth-child(4), .boite__zone:nth-child(4) { left: 77.3%; }
+/* Toutes les faces laissent passer les clics : seules les zones les captent */
+.boite3d__face,
+.boite3d__fenetres {
+  pointer-events: none;
+}
+.boite3d__zones {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--d) / 2 + 2px)); /* juste devant la façade */
+}
+.boite__zone:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
 /* La bouteille : plus grande que la fenêtre, centrée sur l'étiquette
    (la façade cache le reste, comme dans le vrai coffret) */
 .boite__fenetre {
@@ -1142,10 +1158,7 @@
   max-width: none;
   pointer-events: none;
 }
-.boite__fenetre:focus-visible {
-  outline: 2px solid var(--c-accent);
-  outline-offset: 2px;
-}
+
 
 .coffret__fleche {
   display: flex;
@@ -1209,19 +1222,30 @@
 }
 
 /* ==================================================================
-   SECTION 5 bis · L'HISTOIRE
+   L'HISTOIRE (calque posé sur la section sauce personnalisée)
    ================================================================== */
-.histoire__ecran {
-  position: relative;
+.histoire {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  width: 100%;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  background: var(--c-fond);
+  pointer-events: none;
 }
-/* La scène (bouteille + photo) : agrandie / réduite par JavaScript */
+.histoire__plein {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
 .histoire__scene {
   position: absolute;
   inset: 0;
+  opacity: 0;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -1231,94 +1255,59 @@
 }
 .histoire__bouteille {
   max-width: none;
-  height: auto;
 }
 .histoire__canvas {
+  display: block;
   width: 100%;
   height: 100%;
 }
-.histoire__textes {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-/* Textes posés sur la vidéo : blancs, avec une ombre douce pour rester
-   lisibles sur le ciel */
+/* Textes en bas à gauche, plus petits : le couple reste visible */
 .histoire__texte {
   position: absolute;
   left: var(--gouttiere);
-  right: var(--gouttiere);
-  top: 13%; /* dans le ciel : le couple, au centre, reste visible */
+  bottom: 9%;
+  max-width: 46%;
   margin: 0;
-  text-align: center;
   color: #fff;
-  text-shadow: 0 2px 30px rgb(60 20 0 / 0.45);
+  text-shadow: 0 2px 24px rgb(40 15 0 / 0.5);
 }
 .histoire__texte .surtitre {
   display: block;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
   color: rgb(255 255 255 / 0.85);
 }
-.histoire__accroche,
-.histoire__question {
+.histoire__accroche {
   display: block;
   font-family: var(--f-display);
-  font-size: clamp(2.6rem, 6.5vw, 6.5rem);
-  line-height: 1.02;
+  font-size: clamp(2rem, 4.4vw, 4.6rem);
+  line-height: 1.04;
   text-transform: uppercase;
 }
 .histoire__texte--2 {
   opacity: 0;
 }
-/* La révélation finale, à gauche de la bouteille */
-.histoire__fin {
-  position: absolute;
-  left: var(--gouttiere);
-  top: 50%;
-  translate: 0 -50%;
-  max-width: 40%;
-  opacity: 0;
-  pointer-events: auto;
-}
-.histoire__titre {
-  margin: 0 0 32px;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: clamp(3rem, 7.5vw, 7.5rem);
-  line-height: 1;
-  text-transform: uppercase;
-}
 @media (max-aspect-ratio: 4/5) {
-  .histoire__fin {
-    top: 96px;
-    translate: none;
+  .histoire__texte {
     max-width: none;
     right: var(--gouttiere);
+    bottom: 8%;
   }
-  .histoire__titre {
-    font-size: clamp(2.6rem, 12vw, 3.6rem);
-    margin-bottom: 14px;
+  .histoire__accroche {
+    font-size: clamp(1.8rem, 8.5vw, 2.6rem);
   }
 }
-/* Version sans animation (réglage "moins d'animations") */
-.histoire--statique .histoire__photo,
-.histoire--statique .histoire__texte {
-  display: none;
-}
-.histoire--statique .histoire__fin {
-  opacity: 1;
-}
-.histoire--statique .histoire__bouteille {
-  right: 8%;
-  top: 6%;
-  height: 88%;
-  width: auto;
+/* Pendant l'histoire, la bouteille 3D et le texte d'achat sont cachés
+   (ils apparaissent à la fin, piloté par histoire.js) */
+.perso--histoire .perso__canvas,
+.perso--histoire .perso__texte {
+  opacity: 0;
 }
 
 /* ==================================================================
    SECTION 6 · LA SAUCE PERSONNALISÉE
    ================================================================== */
 .perso {
+  position: relative;
   overflow: hidden;
   display: grid;
   grid-template-columns: 1fr 1fr;

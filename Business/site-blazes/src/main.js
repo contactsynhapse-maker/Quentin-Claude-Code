@@ -72,8 +72,8 @@ initialiserTitreGamme({ animationsReduites });
 const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis });
 initialiserGrille({ animationsReduites, webgl, pageSauce });
 initialiserCoffret({ animationsReduites });
-initialiserHistoire({ animationsReduites }).then(() => ScrollTrigger.refresh());
 initialiserPerso({ animationsReduites, webgl });
+initialiserHistoire({ animationsReduites }).then(() => ScrollTrigger.refresh());
 initialiserInteractions({ animationsReduites });
 // Quand tout est chargé (images, polices), on recalcule les positions
 window.addEventListener('load', () => ScrollTrigger.refresh());

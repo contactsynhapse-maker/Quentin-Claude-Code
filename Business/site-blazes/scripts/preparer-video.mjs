@@ -31,11 +31,15 @@ mkdirSync(TMP, { recursive: true });
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', VIDEO, '-vf', 'fps=16,crop=iw*0.93:ih*0.9:iw*0.035:ih*0.035', join(TMP, '%03d.png')]);
 const images = readdirSync(TMP).filter((f) => f.endsWith('.png')).sort();
 
-// 2. Compression WebP en deux tailles
-for (const [dossier, largeur, qualite] of [['grand', 1600, 70], ['petit', 900, 64]]) {
+// 2. Compression WebP en deux tailles.
+//    "grand" : taille d'origine (agrandir ici n'ajouterait aucun détail),
+//    bonne qualité + un léger renforcement de netteté.
+for (const [dossier, largeur, qualite] of [['grand', null, 84], ['petit', 860, 74]]) {
   mkdirSync(OUT + dossier, { recursive: true });
   for (const [k, f] of images.entries()) {
-    await sharp(join(TMP, f)).resize({ width: largeur }).webp({ quality: qualite }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
+    let img = sharp(join(TMP, f));
+    if (largeur) img = img.resize({ width: largeur });
+    await img.sharpen({ sigma: 0.8, m1: 0.8, m2: 2 }).webp({ quality: qualite, smartSubsample: true }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
   }
 }
 console.log(`✔ ${images.length} images dans public/histoire/ (grand + petit)`);

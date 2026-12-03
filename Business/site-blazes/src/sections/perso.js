@@ -39,18 +39,16 @@ export function initialiserPerso({ animationsReduites, webgl }) {
 
   // Photo choisie par le visiteur (sinon : la photo d'exemple)
   let photo = personnalisee.photoExemple;
+  // "Révélation" : la fin de l'animation de l'histoire (histoire.js)
+  let revele = false;
+  const attente = [];
+  section.addEventListener('histoire:fin', () => { revele = true; attente.splice(0).forEach((f) => f()); });
+  const quandRevele = (f) => (revele ? f() : attente.push(f));
+
   const lire = () => {
     const s = personnalisee.saveurs[Number(form.saveur.value)];
     return { nom: form.nom.value.trim(), texte: form.texte.value.trim(), ingredients: s.ingredients, couleur: s.couleur, photo };
   };
-
-  // Apparition de la bouteille : elle glisse depuis la droite
-  if (!animationsReduites) {
-    gsap.from('.perso__scene', {
-      xPercent: 30, opacity: 0, duration: 1.4, ease: 'expo.out',
-      scrollTrigger: { trigger: section, start: 'top 70%' },
-    });
-  }
 
   if (!webgl) {
     section.classList.add('perso--sans-3d');
@@ -70,15 +68,23 @@ export function initialiserPerso({ animationsReduites, webgl }) {
       const poste = vitrine.postes[0];
       const bouteille = poste.bouteille;
 
-      // Angle visé (selon le champ actif) + oscillation douce
-      let angleVise = ANGLE_FACE;
-      let angle = ANGLE_FACE;
+      // Angle visé (selon le champ actif) + oscillation douce.
+      // Au départ : bien de face et immobile, pour se superposer
+      // parfaitement à l'image de la fin de l'histoire ; l'oscillation
+      // démarre quand l'histoire est terminée.
+      let angleVise = 0;
+      let angle = 0;
       let temps = 0;
+      const osc = { a: 0 };
       vitrine.avantRendu = (dt) => {
         temps += dt;
         angle += (angleVise - angle) * Math.min(1, dt * 4); // rejoint la cible en douceur
-        bouteille.rotation.y = angle + (animationsReduites ? 0 : Math.sin(temps * 0.6) * 0.12);
+        bouteille.rotation.y = angle + (animationsReduites ? 0 : Math.sin(temps * 0.6) * 0.12 * osc.a);
       };
+      quandRevele(() => {
+        angleVise = ANGLE_FACE;
+        gsap.to(osc, { a: 1, duration: 1.5, ease: 'power2.inOut' });
+      });
 
       // Réimpression de l'étiquette (au plus une fois toutes les 80 ms)
       let enAttente = null;
@@ -121,11 +127,8 @@ export function initialiserPerso({ animationsReduites, webgl }) {
           await new Promise((ok) => setTimeout(ok, 110));
         }
       }
-      ScrollTrigger.create({
-        trigger: section,
-        start: 'top 55%',
-        once: true,
-        onEnter: async () => {
+      quandRevele(async () => {
+        {
           if (demoArretee || form.nom.value || form.texte.value) return;
           await new Promise((ok) => setTimeout(ok, 600));
           angleVise = ANGLE_FACE;
@@ -137,7 +140,7 @@ export function initialiserPerso({ animationsReduites, webgl }) {
           await taper(form.texte, 'Pour notre mariage !');
           await new Promise((ok) => setTimeout(ok, 1600));
           if (!demoArretee) angleVise = ANGLE_FACE;
-        },
+        }
       });
       section.classList.add('est-3d');
       vitrine.demarrer();

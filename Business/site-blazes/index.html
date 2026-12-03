@@ -149,12 +149,21 @@
                 <div class="boite3d__face boite3d__face--arriere"></div>
                 <div class="boite3d__face boite3d__face--fond"></div>
                 <div class="boite3d__fenetres">
-                  <button class="boite__fenetre" type="button" aria-label="Emplacement 1 (vide)"></button>
-                  <button class="boite__fenetre" type="button" aria-label="Emplacement 2 (vide)"></button>
-                  <button class="boite__fenetre" type="button" aria-label="Emplacement 3 (vide)"></button>
-                  <button class="boite__fenetre" type="button" aria-label="Emplacement 4 (vide)"></button>
+                  <div class="boite__fenetre"></div>
+                  <div class="boite__fenetre"></div>
+                  <div class="boite__fenetre"></div>
+                  <div class="boite__fenetre"></div>
                 </div>
                 <div class="boite3d__face boite3d__face--avant"></div>
+                <!-- Zones cliquables, DEVANT la façade (les bouteilles sont en
+                     retrait, derrière) : un clic n'importe où dans la fenêtre
+                     retire la bouteille. -->
+                <div class="boite3d__zones">
+                  <button class="boite__zone" type="button" aria-label="Emplacement 1 (vide)"></button>
+                  <button class="boite__zone" type="button" aria-label="Emplacement 2 (vide)"></button>
+                  <button class="boite__zone" type="button" aria-label="Emplacement 3 (vide)"></button>
+                  <button class="boite__zone" type="button" aria-label="Emplacement 4 (vide)"></button>
+                </div>
                 <div class="boite3d__face boite3d__face--gauche"></div>
                 <div class="boite3d__face boite3d__face--droite"></div>
                 <div class="boite3d__face boite3d__face--dessus"></div>
@@ -167,41 +176,30 @@
         </div>
       </section>
 
-      <!-- ============ SECTION 5 bis · L'HISTOIRE (intro de la sauce personnalisée) ============
-           Section épinglée, tout suit le scroll (dans les deux sens) :
-           1. la vidéo du couple avance image par image (plan large → gros plan) ;
-           2. "dézoom" : on découvre que ce gros plan était la photo imprimée
-              sur l'étiquette d'une bouteille personnalisée ;
-           3. révélation : "Ta sauce. Ton histoire." -->
-      <section class="histoire" id="histoire" aria-labelledby="histoire-titre">
-        <div class="histoire__ecran">
-          <div class="histoire__scene">
-            <img class="histoire__bouteille" src="/histoire/bouteille-perso.webp" alt="Bouteille Blazes personnalisée avec la photo d'un couple et l'étiquette « Léa & Tom »" width="900" height="1650" loading="lazy" decoding="async" />
-            <div class="histoire__photo"><canvas class="histoire__canvas" aria-hidden="true"></canvas></div>
-          </div>
-          <div class="histoire__textes">
-            <p class="histoire__texte histoire__texte--1">
-              <span class="surtitre">Sauce personnalisée</span>
-              <span class="histoire__accroche">Chaque sauce<br />a son histoire.</span>
-            </p>
-            <p class="histoire__texte histoire__texte--2"><span class="histoire__question">Et si la prochaine,<br />c'était la tienne&nbsp;?</span></p>
-            <div class="histoire__fin">
-              <h2 class="histoire__titre" id="histoire-titre">Ta sauce.<br />Ton histoire.</h2>
-              <a class="lien-fleche" href="#personnaliser">Crée la tienne <span aria-hidden="true">↓</span></a>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <!-- ============ SECTION 6 · LA SAUCE PERSONNALISÉE ============ -->
       <section class="perso" id="personnaliser" aria-labelledby="perso-titre">
+        <!-- L'HISTOIRE : calque posé sur la section (épinglée pendant
+             l'animation). La vidéo du couple défile au scroll, puis on
+             dézoome… et on atterrit sur la bouteille 3D de la section. -->
+        <div class="histoire" aria-hidden="true">
+          <canvas class="histoire__plein"></canvas>
+          <div class="histoire__scene">
+            <img class="histoire__bouteille" src="/histoire/bouteille-perso.webp" alt="" width="900" height="1650" decoding="async" />
+            <div class="histoire__photo"><canvas class="histoire__canvas"></canvas></div>
+          </div>
+          <p class="histoire__texte histoire__texte--1">
+            <span class="surtitre">Sauce personnalisée</span>
+            <span class="histoire__accroche">Chaque sauce<br />a son histoire.</span>
+          </p>
+          <p class="histoire__texte histoire__texte--2"><span class="histoire__accroche">Et si la prochaine,<br />c'était la tienne&nbsp;?</span></p>
+        </div>
         <div class="perso__scene">
           <canvas class="perso__canvas" aria-hidden="true"></canvas>
         </div>
         <div class="perso__texte">
-          <p class="surtitre revele">Sauce personnalisée · 17,90 €</p>
-          <h2 class="perso__titre revele" id="perso-titre">Crée<br />la tienne.</h2>
-          <p class="perso__description revele">
+          <p class="surtitre">Sauce personnalisée · 17,90 €</p>
+          <h2 class="perso__titre" id="perso-titre">Ta sauce.<br />Ton histoire.</h2>
+          <p class="perso__description">
             Anniversaire, mariage, cadeau d'invités ou d'entreprise : compose ta recette et ton étiquette,
             on la prépare à la main, rien que pour toi. Essaie, l'étiquette change en direct.
           </p>
@@ -228,7 +226,7 @@
               <legend class="champ__libelle">Saveur</legend>
             </fieldset>
           </form>
-          <div class="fiche__achat revele">
+          <div class="fiche__achat">
             <span class="fiche__prix">17,90 €</span>
             <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/sauce-personnalisable-artisanale">Créer ma sauce</a>
           </div>

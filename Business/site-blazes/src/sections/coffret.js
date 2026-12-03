@@ -19,7 +19,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function initialiserCoffret({ animationsReduites }) {
   const liste = document.querySelector('.coffret__choix');
-  const fenetres = [...document.querySelectorAll('.boite__fenetre')];
+  const fenetres = [...document.querySelectorAll('.boite__fenetre')]; // où s'affichent les bouteilles
+  const zones = [...document.querySelectorAll('.boite__zone')]; // où l'on clique
   const nombre = document.querySelector('.coffret__nombre');
   const boite = document.querySelector('.boite');
   const fleche = document.querySelector('.coffret__fleche');
@@ -42,8 +43,9 @@ export function initialiserCoffret({ animationsReduites }) {
     nombre.textContent = n;
     fenetres.forEach((f, k) => {
       const s = contenu[k];
-      f.setAttribute('aria-label', s ? `Emplacement ${k + 1} : ${s.nom} (cliquer pour retirer)` : `Emplacement ${k + 1} (vide)`);
+      zones[k].setAttribute('aria-label', s ? `Emplacement ${k + 1} : ${s.nom} (cliquer pour retirer)` : `Emplacement ${k + 1} (vide)`);
       f.classList.toggle('est-pleine', !!s);
+      zones[k].classList.toggle('est-pleine', !!s);
     });
     liste.querySelectorAll('.pastille').forEach((b) => {
       b.classList.toggle('est-choisie', contenu.some((s) => s && s.id === b.dataset.id));
@@ -77,12 +79,14 @@ export function initialiserCoffret({ animationsReduites }) {
     rafraichir();
   });
 
-  fenetres.forEach((f, k) =>
-    f.addEventListener('click', () => {
+  zones.forEach((zone, k) =>
+    zone.addEventListener('click', () => {
+      const f = fenetres[k];
       if (!contenu[k]) return;
       contenu[k] = null;
-      const img = f.firstChild;
+      const img = f.querySelector('img');
       const vider = () => { f.innerHTML = ''; rafraichir(); };
+      gsap.killTweensOf(img);
       if (animationsReduites || !img) return vider();
       gsap.to(img, { yPercent: -40, opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: vider });
     })
@@ -116,14 +120,16 @@ export function initialiserCoffret({ animationsReduites }) {
   function partir() {
     gsap.killTweensOf([zone, boite, fleche]);
     // même trajet qu'à l'arrivée, à l'envers : accélère en partant (power3.in)
-    gsap.to(zone, { ...AILLEURS, duration: 0.9, ease: 'power3.in' });
-    gsap.to(boite, { rotationY: -200, duration: 0.9, ease: 'power3.in' });
+    gsap.to(zone, { ...AILLEURS, duration: 1.1, ease: 'power2.in' });
+    gsap.to(boite, { rotationY: -200, duration: 1.1, ease: 'power2.in' });
     gsap.to(fleche, { opacity: 0, y: 12, duration: 0.3 });
   }
+  // Il arrive un peu plus tard (quand la section est bien montée) et
+  // repart au même endroit en remontant : on le voit bien s'envoler.
   ScrollTrigger.create({
     trigger: '.coffret',
-    start: 'top 65%',
-    end: 'bottom 25%',
+    start: 'top 38%',
+    end: 'bottom 30%',
     onEnter: venir,
     onEnterBack: venir,
     onLeave: partir,

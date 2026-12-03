@@ -1,25 +1,27 @@
 /**
- * histoire.js — la vidéo du couple qui devient l'étiquette de la bouteille
+ * histoire.js — "Chaque sauce a son histoire" → la bouteille personnalisée
  * ------------------------------------------------------------------
- * TECHNIQUE 1 — la vidéo pilotée par le scroll :
- *   la vidéo a été découpée en ~100 images (scripts/preparer-video.mjs).
- *   Selon la position du scroll, on dessine l'image correspondante dans
- *   un <canvas>. On scrolle vers le bas : la vidéo avance ; vers le haut :
- *   elle recule. (Une balise <video> ne sait pas faire ça proprement.)
+ * Un calque (.histoire) est posé SUR la section "sauce personnalisée",
+ * qui reste épinglée pendant toute l'animation. Tout suit le scroll,
+ * dans les deux sens.
  *
- * TECHNIQUE 2 — le "dézoom" :
- *   une "scène" contient l'image de la bouteille personnalisée ET, posé
- *   exactement sur sa photo (position mesurée par
- *   scripts/rendre-histoire.mjs), le canvas de la vidéo.
- *   Au début, la scène est AGRANDIE pour que la photo remplisse l'écran :
- *   on ne voit que la vidéo. En la ramenant à sa taille normale, on
- *   découvre qu'on regardait l'étiquette d'une bouteille.
+ * 1. LA VIDÉO pilotée par le scroll : la vidéo a été découpée en images
+ *    (scripts/preparer-video.mjs) ; selon le scroll, on dessine l'image
+ *    correspondante dans un canvas plein écran (.histoire__plein), en
+ *    pleine résolution.
+ * 2. LE PASSAGE : la "scène" (image de la bouteille + la vidéo posée pile
+ *    sur la photo de son étiquette) prend le relais, exactement au même
+ *    cadrage → invisible à l'œil.
+ * 3. LE DÉZOOM : la scène rétrécit… et la bouteille atterrit EXACTEMENT
+ *    à la place de la bouteille 3D de la section. Fondu enchaîné vers la
+ *    3D (animée), et le texte d'achat apparaît : on y est.
  *
- * Déroulé (pourcentages du scroll de la section épinglée) :
- *   0 → 60 %   la vidéo avance (plan large → gros plan) + 2 textes
- *   64 → 90 %  dézoom jusqu'à la bouteille entière
- *   88 → 93 %  la vidéo se fond dans la vraie photo imprimée
- *   90 → 100 % "Ta sauce. Ton histoire."
+ * Déroulé (pourcentages du scroll épinglé) :
+ *   0 → 60 %   vidéo (plan large → gros plan), 2 textes en bas à gauche
+ *   45 → 60 %  la vidéo se resserre doucement pour préparer le passage
+ *   60 %       passage plein écran → scène
+ *   62 → 88 %  dézoom jusqu'à la bouteille
+ *   86 → 96 %  fondu vers la bouteille 3D + texte d'achat
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
@@ -29,117 +31,162 @@ gsap.registerPlugin(ScrollTrigger);
 
 const NB_IMAGES = 97;
 const RATIO_PHOTO = 336 / 255; // format de la photo sur l'étiquette (voir three/etiquettes.js)
+// Cadrage de la bouteille 3D dans .perso__scene (même règle que sections/perso.js)
+const cadrage3d = (L, H) => ({ x: 0.5, sol: 0.88, hauteur: L / H < 0.8 ? 0.72 : 0.76 });
+// Cadrage de la bouteille dans l'image rendue (voir outils/rendus.html)
+const CADRAGE_IMAGE = { sol: 0.86, hauteur: 0.8 };
 
 export async function initialiserHistoire({ animationsReduites }) {
-  const section = document.querySelector('.histoire');
-  const ecran = section.querySelector('.histoire__ecran');
+  const section = document.querySelector('.perso');
+  const calque = section.querySelector('.histoire');
+  const plein = section.querySelector('.histoire__plein');
   const scene = section.querySelector('.histoire__scene');
   const bouteille = section.querySelector('.histoire__bouteille');
   const cadrePhoto = section.querySelector('.histoire__photo');
   const canvas = section.querySelector('.histoire__canvas');
-  const ctx = canvas.getContext('2d');
-  const textes = {
-    un: section.querySelector('.histoire__texte--1'),
-    deux: section.querySelector('.histoire__texte--2'),
-    fin: section.querySelector('.histoire__fin'),
-  };
+  const sceneSection = section.querySelector('.perso__scene');
+  const canvas3d = section.querySelector('.perso__canvas');
+  const texteAchat = section.querySelector('.perso__texte');
+  const textes = [section.querySelector('.histoire__texte--1'), section.querySelector('.histoire__texte--2')];
+  const ctxPlein = plein.getContext('2d');
+  const ctxPhoto = canvas.getContext('2d');
 
-  // Où tombe la photo sur l'image de la bouteille (en fractions de l'image)
+  const fin = () => section.dispatchEvent(new CustomEvent('histoire:fin'));
+
+  // Où tombe la photo sur l'image de la bouteille (mesuré par scripts/rendre-histoire.mjs)
   const cadre = await fetch('/histoire/cadre.json').then((r) => r.json()).catch(() => null);
   if (!cadre || animationsReduites) {
-    section.classList.add('histoire--statique'); // bouteille + titre, sans animation
+    calque.remove(); // pas d'animation : la section s'affiche normalement
+    fin();
     return;
   }
-
-  /* ---------- Mise en place : bouteille, photo, zoom de départ ---------- */
-  const geo = {}; // mesures recalculées à chaque redimensionnement
-  function placer() {
-    const L = ecran.clientWidth;
-    const H = ecran.clientHeight;
-    const portrait = L / H < 0.8;
-    // la bouteille : grande, à droite du titre (ordinateur) ou sous lui (téléphone)
-    const bh = portrait ? H * 0.6 : H * 0.88;
-    const bl = bh * cadre.ratioImage;
-    const bx = (portrait ? L * 0.5 : L * 0.62) - bl / 2;
-    const by = portrait ? H * 0.36 : H * 0.06;
-    Object.assign(bouteille.style, { left: `${bx}px`, top: `${by}px`, width: `${bl}px`, height: `${bh}px` });
-    // la photo, à sa place exacte sur la bouteille
-    const p = { x: bx + cadre.x * bl, y: by + cadre.y * bh, l: cadre.l * bl, h: cadre.h * bh };
-    Object.assign(cadrePhoto.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.l}px`, height: `${p.h}px` });
-    // zoom de départ : la photo couvre tout l'écran
-    const zoom = Math.max(L / p.l, H / p.h);
-    Object.assign(geo, { L, H, p, zoom, cx: p.x + p.l / 2, cy: p.y + p.h / 2 });
-    // le canvas est dessiné à la taille où on le VOIT (agrandi), pas à sa taille de mise en page
-    const densite = Math.min(devicePixelRatio, 1.5);
-    canvas.width = Math.round(p.l * zoom * densite);
-    canvas.height = Math.round(p.h * zoom * densite);
-    imageAffichee = -1;
-    appliquer();
-  }
+  section.classList.add('perso--histoire');
 
   /* ---------- Les images de la vidéo (chargées quand on approche) ---------- */
   const taille = innerWidth < 900 ? 'petit' : 'grand';
   const images = [];
-  let imageAffichee = -1;
-  function charger() {
+  const nat = { l: 0, h: 0 }; // taille naturelle des images
+  new IntersectionObserver(([e], obs) => {
+    if (!e.isIntersecting) return;
+    obs.disconnect();
     for (let i = 0; i < NB_IMAGES; i++) {
       const img = new Image();
       img.decoding = 'async';
       img.src = `/histoire/${taille}/${String(i + 1).padStart(3, '0')}.webp`;
-      img.onload = () => i === 0 && dessiner(0, true);
+      img.onload = () => {
+        if (!nat.l) { nat.l = img.naturalWidth; nat.h = img.naturalHeight; placer(); }
+        if (i === Math.round(etat.video * (NB_IMAGES - 1))) dessiner(true);
+      };
       images.push(img);
     }
-  }
-  new IntersectionObserver(([e], obs) => {
-    if (!e.isIntersecting) return;
-    obs.disconnect();
-    charger();
   }, { rootMargin: '150% 0px' }).observe(section);
 
-  // Dessine l'image n°i (ou la plus proche déjà chargée), recadrée au
-  // format de la photo de l'étiquette : la dernière image correspond ainsi
-  // exactement à la photo imprimée sur la bouteille.
-  function dessiner(i, forcer = false) {
-    if (i === imageAffichee && !forcer) return;
+  // L'image n°i, ou la plus proche déjà chargée
+  function image(i) {
     let img = images[i];
-    for (let d = 1; (!img || !img.complete || !img.naturalWidth) && d < NB_IMAGES; d++) img = images[i - d] || images[i + d];
-    if (!img?.naturalWidth) return;
+    for (let d = 1; (!img?.naturalWidth) && d < NB_IMAGES; d++) img = images[i - d]?.naturalWidth ? images[i - d] : images[i + d];
+    return img?.naturalWidth ? img : null;
+  }
+
+  /* ---------- Mise en place ---------- */
+  const geo = {};
+  function placer() {
+    const L = calque.clientWidth;
+    const H = calque.clientHeight;
+    const densite = Math.min(devicePixelRatio, 2);
+    // canvas plein écran, en pleine résolution d'écran
+    plein.width = Math.round(L * densite);
+    plein.height = Math.round(H * densite);
+
+    // La bouteille de l'image, placée pour tomber PILE sur la bouteille 3D
+    const sc = { x: sceneSection.offsetLeft, y: sceneSection.offsetTop, l: sceneSection.offsetWidth, h: sceneSection.offsetHeight };
+    const c3 = cadrage3d(sc.l, sc.h);
+    const hauteur3d = c3.hauteur * sc.h;
+    const ih = hauteur3d / CADRAGE_IMAGE.hauteur;
+    const il = ih * cadre.ratioImage;
+    const ix = sc.x + c3.x * sc.l - il / 2;
+    const iy = sc.y + c3.sol * sc.h - CADRAGE_IMAGE.sol * ih;
+    Object.assign(bouteille.style, { left: `${ix}px`, top: `${iy}px`, width: `${il}px`, height: `${ih}px` });
+    const p = { x: ix + cadre.x * il, y: iy + cadre.y * ih, l: cadre.l * il, h: cadre.h * ih };
+    Object.assign(cadrePhoto.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.l}px`, height: `${p.h}px` });
+
+    // Zoom de départ de la scène : la photo couvre tout l'écran
+    const zoom = Math.max(L / p.l, H / p.h);
+    canvas.width = Math.round(p.l * zoom * densite);
+    canvas.height = Math.round(p.h * zoom * densite);
+
+    // Resserrement de la vidéo plein écran, pour qu'à la fin elle ait
+    // exactement le cadrage de la scène au moment du passage
+    let k = 1;
+    if (nat.l) {
+      const cw = Math.min(nat.l, nat.h * RATIO_PHOTO); // largeur de l'image utilisée dans la photo
+      const echellePhoto = (p.l * zoom) / cw;
+      const echellePlein = Math.max(L / nat.l, H / nat.h);
+      k = echellePhoto / echellePlein;
+    }
+    Object.assign(geo, { L, H, p, zoom, k, cx: p.x + p.l / 2, cy: p.y + p.h / 2 });
+    dessiner(true);
+    appliquer();
+  }
+
+  /* ---------- Dessin ---------- */
+  let derniere = -1;
+  function dessiner(forcer = false) {
+    const i = Math.round(etat.video * (NB_IMAGES - 1));
+    if (i === derniere && !forcer) return;
+    const img = image(i);
+    if (!img) return;
+    derniere = i;
     const iw = img.naturalWidth, ih = img.naturalHeight;
+    // plein écran : "cover" (remplit l'écran, centré)
+    const e = Math.max(plein.width / iw, plein.height / ih);
+    const dl = iw * e, dh = ih * e;
+    ctxPlein.drawImage(img, (plein.width - dl) / 2, (plein.height - dh) / 2, dl, dh);
+    // photo de l'étiquette : recadrée au format de la photo imprimée
     let sw = iw, sh = iw / RATIO_PHOTO;
     if (sh > ih) { sh = ih; sw = ih * RATIO_PHOTO; }
-    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
-    imageAffichee = i;
+    ctxPhoto.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
   }
 
   /* ---------- L'animation pilotée par le scroll ---------- */
-  const etat = { video: 0, dezoom: 0, fondu: 0 };
+  const etat = { video: 0, serre: 0, passage: 0, dezoom: 0, revele: 0 };
+  let finAnnoncee = false;
   function appliquer() {
     if (!geo.L) return;
-    dessiner(Math.round(etat.video * (NB_IMAGES - 1)));
-    // Dézoom : échelle de geo.zoom → 1 (interpolation "géométrique" : la
-    // vitesse apparente reste régulière), centre de la photo du milieu de
-    // l'écran → sa vraie place.
+    dessiner();
+    // 1. vidéo plein écran, qui se resserre doucement à la fin
+    plein.style.transform = `scale(${1 + (geo.k - 1) * etat.serre})`;
+    plein.style.opacity = 1 - etat.passage;
+    // 2-3. la scène : invisible pendant la vidéo, puis dézoom
+    scene.style.opacity = etat.passage * (1 - etat.revele);
     const z = etat.dezoom;
-    const s = Math.pow(geo.zoom, 1 - z);
+    const s = Math.pow(geo.zoom, 1 - z); // interpolation "géométrique" : vitesse apparente régulière
     const ax = gsap.utils.interpolate(geo.L / 2, geo.cx, z);
     const ay = gsap.utils.interpolate(geo.H / 2, geo.cy, z);
     scene.style.transform = `translate(${ax - s * geo.cx}px, ${ay - s * geo.cy}px) scale(${s})`;
-    cadrePhoto.style.opacity = 1 - etat.fondu;
+    // 4. la vraie section apparaît : bouteille 3D + texte d'achat
+    canvas3d.style.opacity = etat.revele;
+    texteAchat.style.opacity = etat.revele;
+    texteAchat.style.transform = `translateY(${(1 - etat.revele) * 30}px)`;
+    calque.style.visibility = etat.revele >= 1 ? 'hidden' : 'visible';
+    if (etat.revele >= 1 && !finAnnoncee) { finAnnoncee = true; fin(); }
   }
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: { trigger: section, start: 'top top', end: '+=340%', pin: ecran, scrub: 0.6 },
+    scrollTrigger: { trigger: section, start: 'top top', end: '+=320%', pin: true, scrub: 0.6 },
     onUpdate: appliquer,
   });
   tl.to(etat, { video: 1, duration: 0.6 }, 0)
-    .fromTo(textes.un, { opacity: 1, y: 0 }, { opacity: 0, y: -30, duration: 0.07 }, 0.17)
-    .fromTo(textes.deux, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.07 }, 0.26)
-    .to(textes.deux, { opacity: 0, y: -30, duration: 0.07 }, 0.5)
-    .to(etat, { dezoom: 1, duration: 0.26, ease: 'power2.inOut' }, 0.64)
-    .to(etat, { fondu: 1, duration: 0.05 }, 0.88)
-    .fromTo(textes.fin, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.1, ease: 'power3.out' }, 0.9);
+    .to(etat, { serre: 1, duration: 0.15, ease: 'power1.inOut' }, 0.45)
+    .to(etat, { passage: 1, duration: 0.004 }, 0.6)
+    .to(etat, { dezoom: 1, duration: 0.26, ease: 'power2.inOut' }, 0.62)
+    .to(etat, { revele: 1, duration: 0.1, ease: 'power1.inOut' }, 0.86)
+    // les textes, en bas à gauche (le couple reste bien visible)
+    .fromTo(textes[0], { opacity: 1, y: 0 }, { opacity: 0, y: -24, duration: 0.07 }, 0.17)
+    .fromTo(textes[1], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.07 }, 0.26)
+    .to(textes[1], { opacity: 0, y: -24, duration: 0.07 }, 0.5);
 
-  new ResizeObserver(placer).observe(ecran);
+  new ResizeObserver(placer).observe(calque);
   placer();
 }

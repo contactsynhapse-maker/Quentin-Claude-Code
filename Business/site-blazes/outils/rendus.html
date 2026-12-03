@@ -37,7 +37,8 @@
           photo = t.toDataURL();
         }
         const saveur = personnalisee.saveurs[0];
-        perso = { nom: 'Léa & Tom', texte: 'Pour notre mariage !', ingredients: saveur.ingredients, couleur: saveur.couleur, photo };
+        // (nom et texte vides : comme la bouteille 3D de la section, avant que le visiteur écrive)
+        perso = { nom: '', texte: '', ingredients: saveur.ingredients, couleur: saveur.couleur, photo };
       }
       const angle = Number(params.get('angle') ?? -0.32); // -0.32 = trois-quarts ; 0 = de face
       await document.fonts.ready;
