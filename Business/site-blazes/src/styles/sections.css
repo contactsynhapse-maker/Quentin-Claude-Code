@@ -1327,6 +1327,9 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  /* sécurité : le bas du canvas s'efface en dégradé (jamais de coupure nette) */
+  -webkit-mask-image: linear-gradient(to bottom, #000 90%, transparent);
+  mask-image: linear-gradient(to bottom, #000 90%, transparent);
 }
 .perso--sans-3d .perso__scene {
   display: none;

@@ -14,7 +14,7 @@
  * ------------------------------------------------------------------
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -26,19 +26,39 @@ const TMP = join(tmpdir(), 'blazes-images-video');
 rmSync(TMP, { recursive: true, force: true });
 mkdirSync(TMP, { recursive: true });
 
-// 1. Extraction : 16 images par seconde suffisent (le scroll lisse le reste),
-//    recadrage de 3,5 % sur les bords pour faire disparaître les logos
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', VIDEO, '-vf', 'fps=16,crop=iw*0.93:ih*0.9:iw*0.035:ih*0.035', join(TMP, '%03d.png')]);
-const images = readdirSync(TMP).filter((f) => f.endsWith('.png')).sort();
+// Images AGRANDIES par IA (Upscayl), si elles existent : on les utilise
+// à la place de l'extraction depuis la vidéo (voir docs/agrandir-video.md)
+const AGRANDIES = ici('../assets-sources/perso/images-agrandies/');
+const A_AGRANDIR = ici('../assets-sources/perso/images-a-agrandir/');
+const agrandies = existsSync(AGRANDIES) ? readdirSync(AGRANDIES).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort() : [];
+
+let source = TMP;
+let images;
+if (agrandies.length >= 90) {
+  source = AGRANDIES;
+  images = agrandies;
+  console.log(`(utilise les ${images.length} images agrandies)`);
+} else {
+  // 1. Extraction : 16 images par seconde suffisent (le scroll lisse le reste),
+  //    recadrage de 3,5 % sur les bords pour faire disparaître les logos
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', VIDEO, '-vf', 'fps=16,crop=iw*0.93:ih*0.9:iw*0.035:ih*0.035', join(TMP, '%03d.png')]);
+  images = readdirSync(TMP).filter((f) => f.endsWith('.png')).sort();
+  // Les mêmes images, en JPEG très haute qualité, prêtes à être agrandies
+  // avec Upscayl (dossier à donner à Upscayl en mode "Batch")
+  if (process.argv.includes('--a-agrandir')) {
+    mkdirSync(A_AGRANDIR, { recursive: true });
+    for (const f of images) await sharp(join(TMP, f)).jpeg({ quality: 95 }).toFile(join(A_AGRANDIR, f.replace('.png', '.jpg')));
+    console.log(`✔ ${images.length} images à agrandir dans assets-sources/perso/images-a-agrandir/`);
+  }
+}
 
 // 2. Compression WebP en deux tailles.
 //    "grand" : taille d'origine (agrandir ici n'ajouterait aucun détail),
 //    bonne qualité + un léger renforcement de netteté.
-for (const [dossier, largeur, qualite] of [['grand', null, 84], ['petit', 860, 74]]) {
+for (const [dossier, largeur, qualite] of [['grand', 1920, 84], ['petit', 860, 74]]) {
   mkdirSync(OUT + dossier, { recursive: true });
   for (const [k, f] of images.entries()) {
-    let img = sharp(join(TMP, f));
-    if (largeur) img = img.resize({ width: largeur });
+    let img = sharp(join(source, f)).resize({ width: largeur, withoutEnlargement: true });
     await img.sharpen({ sigma: 0.8, m1: 0.8, m2: 2 }).webp({ quality: qualite, smartSubsample: true }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
   }
 }
@@ -48,7 +68,7 @@ console.log(`✔ ${images.length} images dans public/histoire/ (grand + petit)`)
 //    de la vidéo, recadrée au format de son emplacement (336 × 255, en
 //    "cover" centré : exactement comme le site la dessine). Ainsi, à la
 //    fin de la vidéo, l'image se fond parfaitement dans l'étiquette.
-await sharp(join(TMP, images.at(-1)))
+await sharp(join(source, images.at(-1)))
   .resize(672, 510, { fit: 'cover', position: 'centre' })
   .webp({ quality: 88 })
   .toFile(ici('../src/assets/etiquettes/photo-perso-exemple.webp'));

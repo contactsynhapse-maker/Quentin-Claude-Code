@@ -57,7 +57,10 @@ function materiauEvanescent(source, opacite, hauteurFondu) {
  * @param {object} options
  * @returns {THREE.Group} le reflet, à ajouter à la scène
  */
-export function creerReflet(objet, { opacite = 0.16, hauteurFondu = 2.6 } = {}) {
+// hauteurFondu : distance (en unités 3D, la bouteille fait 7,7) sur laquelle
+// le reflet s'efface complètement. Court : il ne touche jamais le bord de
+// l'image (sinon on verrait une coupure nette).
+export function creerReflet(objet, { opacite = 0.16, hauteurFondu = 1.15 } = {}) {
   const copie = objet.clone(); // clone = mêmes géométries, mêmes matériaux…
   copie.traverse((o) => {
     if (!o.isMesh) return;

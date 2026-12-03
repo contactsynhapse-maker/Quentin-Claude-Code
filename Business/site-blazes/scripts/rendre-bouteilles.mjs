@@ -25,8 +25,13 @@ mkdirSync(SORTIE, { recursive: true });
 mkdirSync(SORTIE_FACE, { recursive: true });
 
 // 1. On lance le serveur de développement (il sert la page outil)
-const serveur = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-await new Promise((ok) => setTimeout(ok, 2500));
+// (detached + kill du groupe : on arrête bien le serveur à la fin ;
+// --bypass-lock : autorise un 2e serveur même si "npm run dev" tourne)
+const serveur = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore', detached: true });
+// on attend que le serveur réponde (jusqu'à 20 s)
+for (let i = 0; i < 40; i++) {
+  try { await fetch(`http://localhost:${PORT}/`); break; } catch { await new Promise((ok) => setTimeout(ok, 500)); }
+}
 
 // 2. Un navigateur sans fenêtre ouvre la page pour chaque sauce
 // CHROMIUM : chemin d'un Chromium déjà installé (facultatif). Sur ton Mac,
@@ -49,5 +54,5 @@ try {
   }
 } finally {
   await navigateur.close();
-  serveur.kill();
+  process.kill(-serveur.pid);
 }

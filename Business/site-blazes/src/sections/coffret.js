@@ -120,21 +120,21 @@ export function initialiserCoffret({ animationsReduites }) {
   function partir() {
     gsap.killTweensOf([zone, boite, fleche]);
     // même trajet qu'à l'arrivée, à l'envers : accélère en partant (power3.in)
-    gsap.to(zone, { ...AILLEURS, duration: 1.1, ease: 'power2.in' });
-    gsap.to(boite, { rotationY: -200, duration: 1.1, ease: 'power2.in' });
+    // départ franc dès le début (power1.in) pour qu'on le voie même en scrollant vite
+    gsap.to(zone, { ...AILLEURS, duration: 0.95, ease: 'power1.in' });
+    gsap.to(boite, { rotationY: -200, duration: 0.95, ease: 'power1.in' });
     gsap.to(fleche, { opacity: 0, y: 12, duration: 0.3 });
   }
-  // Il arrive un peu plus tard (quand la section est bien montée) et
-  // repart au même endroit en remontant : on le voit bien s'envoler.
-  ScrollTrigger.create({
-    trigger: '.coffret',
-    start: 'top 38%',
-    end: 'bottom 30%',
-    onEnter: venir,
-    onEnterBack: venir,
-    onLeave: partir,
-    onLeaveBack: partir,
-  });
+  // Trois déclencheurs, pour que l'arrivée ET le départ se voient bien :
+  //  - en descendant : il arrive quand le haut de la section atteint 38 %
+  //    de l'écran ;
+  //  - en REMONTANT : il repart dès que la section commence à redescendre
+  //    (haut de la section à 6 % de l'écran) — le coffret est alors bien
+  //    en vue, on le voit s'envoler ;
+  //  - en continuant vers le bas : il repart quand on quitte la section.
+  ScrollTrigger.create({ trigger: '.coffret', start: 'top 38%', onEnter: venir });
+  ScrollTrigger.create({ trigger: '.coffret', start: 'top 6%', onEnter: venir, onLeaveBack: partir });
+  ScrollTrigger.create({ trigger: '.coffret', start: 'bottom 30%', onEnter: partir, onLeaveBack: venir });
 
   // La boîte s'incline doucement vers la souris (en plus de son
   // balancement continu, fait en CSS sur .boite3d)

@@ -22,8 +22,13 @@ const PORT = 5198;
 const L = 900, H = 1650;
 const OUT = new URL('../public/histoire/', import.meta.url).pathname;
 
-const serveur = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-await new Promise((ok) => setTimeout(ok, 2500));
+// (detached + kill du groupe : on arrête bien le serveur à la fin ;
+// --bypass-lock : autorise un 2e serveur même si "npm run dev" tourne)
+const serveur = spawn('npx', ['vite', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore', detached: true });
+// on attend que le serveur réponde (jusqu'à 20 s)
+for (let i = 0; i < 40; i++) {
+  try { await fetch(`http://localhost:${PORT}/`); break; } catch { await new Promise((ok) => setTimeout(ok, 500)); }
+}
 const navigateur = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -52,5 +57,5 @@ try {
   console.log('✔ bouteille-perso.webp + cadre.json', cadre);
 } finally {
   await navigateur.close();
-  serveur.kill();
+  process.kill(-serveur.pid);
 }
