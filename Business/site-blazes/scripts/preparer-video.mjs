@@ -7,14 +7,15 @@
  *
  * Étapes : ffmpeg extrait les images (en recadrant pour retirer les
  * logos "AI" et "KlingAI" dans les coins), puis sharp les compresse en
- * WebP en deux tailles (ordinateur / téléphone).
+ * WebP en plusieurs versions (une par type d'écran).
  *
  * Lancer :  npm run video     (ffmpeg doit être installé)
- * Résultat : public/histoire/grand/001.webp …  et  public/histoire/petit/…
+ * Résultat : public/histoire/<version>/001.webp … + images.json (le
+ *            catalogue des versions) + fin.webp (la dernière image)
  * ------------------------------------------------------------------
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -55,23 +56,64 @@ if (agrandies.length >= 90) {
   }
 }
 
-// 2. Compression WebP en deux tailles.
-//    Avec les images agrandies (×3) on peut viser plus grand : 2560 px
-//    pour les écrans "retina" d'ordinateur, 1280 px pour les téléphones
-//    (un iPhone affiche ~1170 vrais pixels de large). Sans elles, on
-//    reste à la taille d'origine (agrandir ici n'ajouterait aucun détail).
+// 2. Compression WebP, en PLUSIEURS VERSIONS : chaque appareil
+//    télécharge (et surtout DÉCODE en mémoire) seulement ce qu'il affiche.
+//    Une image décodée pèse largeur × hauteur × 4 octets : 2560 × 1398
+//    = 14 Mo en mémoire vive ! D'où l'importance de la bonne taille.
+//      - grand / moyen / petit : la vidéo entière (écrans en paysage) ;
+//      - portrait / portrait-petit : seulement la BANDE CENTRALE, car un
+//        téléphone tenu droit ne montre que le centre de la vidéo
+//        (les côtés sortent de l'écran) → 2 à 3 fois moins de pixels.
 //    Netteté : renforcement léger, encore plus léger sur les images
 //    agrandies (l'IA a déjà affiné les détails, trop = effet "plastique").
-const tailles = source === AGRANDIES ? [['grand', 2560, 80], ['petit', 1280, 72]] : [['grand', 1920, 84], ['petit', 860, 74]];
 const nettete = source === AGRANDIES ? { sigma: 0.6, m1: 0.5, m2: 1 } : { sigma: 0.8, m1: 0.8, m2: 2 };
-for (const [dossier, largeur, qualite] of tailles) {
+const meta = await sharp(join(source, images[0])).metadata();
+const W = meta.width;
+const H = meta.height;
+const RATIO_PORTRAIT = 0.82; // largeur / hauteur de la bande centrale
+const bande = Math.round(H * RATIO_PORTRAIT);
+const recadrage = { left: Math.round((W - bande) / 2), top: 0, width: bande, height: H };
+const VERSIONS = [
+  // [dossier, { largeur | hauteur }, qualité, bande centrale ?]
+  ['grand', { width: 2560 }, 78, false],
+  ['moyen', { width: 1600 }, 74, false],
+  ['petit', { width: 1024 }, 70, false],
+  ['portrait', { height: 1400 }, 74, true],
+  ['portrait-petit', { height: 900 }, 70, true],
+];
+const manifeste = { nb: images.length, ratio: W / H, versions: {} };
+for (const [dossier, taille, qualite, centre] of VERSIONS) {
+  rmSync(OUT + dossier, { recursive: true, force: true });
   mkdirSync(OUT + dossier, { recursive: true });
   for (const [k, f] of images.entries()) {
-    let img = sharp(join(source, f)).resize({ width: largeur, withoutEnlargement: true });
-    await img.sharpen(nettete).webp({ quality: qualite, smartSubsample: true }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
+    let img = sharp(join(source, f));
+    if (centre) img = img.extract(recadrage);
+    await img
+      .resize({ ...taille, withoutEnlargement: true })
+      .sharpen(nettete)
+      .webp({ quality: qualite, smartSubsample: true })
+      .toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
   }
+  const m = await sharp(`${OUT}${dossier}/001.webp`).metadata();
+  // x0 / x1 : quelle portion de la largeur de la vidéo l'image couvre (0 → 1)
+  manifeste.versions[dossier] = { l: m.width, h: m.height, x0: centre ? recadrage.left / W : 0, x1: centre ? (recadrage.left + bande) / W : 1 };
+  console.log(`  ${dossier} : ${m.width}×${m.height}`);
 }
-console.log(`✔ ${images.length} images dans public/histoire/ (grand + petit)`);
+writeFileSync(OUT + 'images.json', JSON.stringify(manifeste, null, 1));
+console.log(`✔ ${images.length} images × ${VERSIONS.length} versions dans public/histoire/`);
+
+// La dernière image, recadrée au format de la photo de l'étiquette, en
+// grand : c'est elle qu'on voit pendant le dézoom (une seule image fixe,
+// au lieu de redessiner la vidéo).
+const RATIO_PHOTO = 336 / 255;
+for (const [nom, largeur] of [['fin', 2048], ['fin-petit', 1200]]) {
+  await sharp(join(source, images.at(-1)))
+    .resize(largeur, Math.round(largeur / RATIO_PHOTO), { fit: 'cover', position: 'centre' })
+    .sharpen(nettete)
+    .webp({ quality: 80 })
+    .toFile(`${OUT}${nom}.webp`);
+}
+console.log('✔ image de fin (fin.webp, fin-petit.webp)');
 
 // 3. La photo imprimée sur l'étiquette personnalisée = la DERNIÈRE image
 //    de la vidéo, recadrée au format de son emplacement (336 × 255, en

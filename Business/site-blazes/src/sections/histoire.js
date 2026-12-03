@@ -27,9 +27,10 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
+import { niveau } from '../core/perf.js';
+
 gsap.registerPlugin(ScrollTrigger);
 
-const NB_IMAGES = 97;
 const RATIO_PHOTO = 336 / 255; // format de la photo sur l'étiquette (voir three/etiquettes.js)
 // Cadrage de la bouteille 3D dans .perso__scene (même règle que sections/perso.js)
 const cadrage3d = (L, H) => ({ x: 0.5, sol: 0.88, hauteur: L / H < 0.8 ? 0.72 : 0.76 });
@@ -62,45 +63,133 @@ export async function initialiserHistoire({ animationsReduites }) {
   }
   section.classList.add('perso--histoire');
 
-  /* ---------- Les images de la vidéo (chargées quand on approche) ---------- */
-  // Quelle taille d'images ? Selon les VRAIS pixels nécessaires : la vidéo
-  // (format paysage, ~1,83:1) couvre tout l'écran. Sur un téléphone en
-  // portrait, c'est la HAUTEUR de l'écran qui compte (la vidéo est
-  // recadrée sur les côtés, donc très agrandie) → il faut les grandes.
-  const RATIO_VIDEO = 3582 / 1956;
-  const pixelsUtiles = Math.max(innerWidth, innerHeight * RATIO_VIDEO) * Math.min(devicePixelRatio, 2);
-  const taille = pixelsUtiles > 1600 ? 'grand' : 'petit';
-  const images = [];
-  const nat = { l: 0, h: 0 }; // taille naturelle des images
-  new IntersectionObserver(([e], obs) => {
-    if (!e.isIntersecting) return;
-    obs.disconnect();
-    for (let i = 0; i < NB_IMAGES; i++) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = `/histoire/${taille}/${String(i + 1).padStart(3, '0')}.webp`;
-      img.onload = () => {
-        if (!nat.l) { nat.l = img.naturalWidth; nat.h = img.naturalHeight; placer(); }
-        if (i === Math.round(etat.video * (NB_IMAGES - 1))) dessiner(true);
-      };
-      images.push(img);
-    }
-  }, { rootMargin: '150% 0px' }).observe(section);
+  /* ---------- Les images de la vidéo ----------
+   * LE PROBLÈME : une image WebP de 150 Ko, une fois DÉCODÉE pour être
+   * affichée, occupe largeur × hauteur × 4 octets en mémoire (14 Mo pour
+   * 2560 px). 97 images = plus d'un gigaoctet : le navigateur sature et
+   * tout saccade, même sur un Mac.
+   *
+   * LA SOLUTION, en 3 points :
+   *  1. la bonne VERSION selon l'écran (voir scripts/preparer-video.mjs) :
+   *     un téléphone en portrait ne reçoit que la bande centrale ;
+   *  2. on télécharge les fichiers compressés (légers), mais on ne DÉCODE
+   *     que la dizaine d'images autour de la position du scroll, en
+   *     avance dans le sens du défilement. Les autres sont libérées ;
+   *  3. le décodage se fait hors du fil principal (createImageBitmap) :
+   *     le scroll et les animations ne sont jamais bloqués. Si l'image
+   *     exacte n'est pas encore prête, on affiche la plus proche.
+   */
+  const manifeste = await fetch('/histoire/images.json').then((r) => r.json());
+  const NB = manifeste.nb;
+  const decoder = window.createImageBitmap
+    ? (blob) => createImageBitmap(blob)
+    : (blob) => { const img = new Image(); img.src = URL.createObjectURL(blob); return img.decode().then(() => img); };
+  const liberer = (bmp) => (bmp.close ? bmp.close() : URL.revokeObjectURL(bmp.src));
 
-  // L'image n°i, ou la plus proche déjà chargée
-  function image(i) {
-    let img = images[i];
-    for (let d = 1; (!img?.naturalWidth) && d < NB_IMAGES; d++) img = images[i - d]?.naturalWidth ? images[i - d] : images[i + d];
-    return img?.naturalWidth ? img : null;
+  function choisirVersion() {
+    const L = innerWidth, H = innerHeight;
+    const dpr = Math.min(devicePixelRatio, 2);
+    if (L / H <= 0.82) return niveau !== 'bas' && H * dpr > 1000 ? 'portrait' : 'portrait-petit';
+    const besoin = Math.max(L, H * manifeste.ratio) * dpr;
+    if (niveau === 'haut' && besoin > 1800) return 'grand';
+    return niveau !== 'bas' && besoin > 1100 ? 'moyen' : 'petit';
   }
+
+  function creerLecteur(nom) {
+    const v = manifeste.versions[nom];
+    const blobs = new Array(NB); // fichiers compressés (légers)
+    const decodees = new Map(); // n° → image décodée (lourde)
+    const enCours = new Set();
+    const AVANT = nom === 'grand' ? 6 : 9; // images décodées en avance…
+    const ARRIERE = 3; // …et derrière (pour un léger retour en arrière)
+    const l = { nom, v, cible: 0, sens: 1, actif: false, detruit: false, surNouvelle: null };
+
+    // Téléchargement de toutes les images, dans l'ordre, 6 à la fois
+    let suivante = 0;
+    const telecharger = async () => {
+      while (suivante < NB && !l.detruit) {
+        const i = suivante++;
+        try {
+          blobs[i] = await fetch(`/histoire/${nom}/${String(i + 1).padStart(3, '0')}.webp`).then((r) => r.blob());
+          l.planifier();
+        } catch { /* image manquante : on affichera la voisine */ }
+      }
+    };
+    l.demarrer = () => { if (!l.lance) { l.lance = true; for (let k = 0; k < 6; k++) telecharger(); } };
+
+    const garder = (i) => l.actif && i >= l.cible - (l.sens > 0 ? ARRIERE : AVANT) - 1 && i <= l.cible + (l.sens > 0 ? AVANT : ARRIERE) + 1;
+    l.planifier = () => {
+      // 1. on libère ce qui est loin (ou tout, si l'histoire n'est pas à l'écran)
+      for (const [i, bmp] of decodees) if (!garder(i)) { liberer(bmp); decodees.delete(i); }
+      if (!l.actif || l.detruit) return;
+      // 2. on décode les plus proches d'abord, en avance dans le sens du scroll (3 à la fois)
+      for (let d = 0; d <= AVANT && enCours.size < 3; d++) {
+        for (const i of d <= ARRIERE && d ? [l.cible + d * l.sens, l.cible - d * l.sens] : [l.cible + d * l.sens]) {
+          if (i < 0 || i >= NB || !blobs[i] || decodees.has(i) || enCours.has(i) || enCours.size >= 3) continue;
+          enCours.add(i);
+          decoder(blobs[i]).then((bmp) => {
+            enCours.delete(i);
+            if (garder(i) && !l.detruit) { decodees.set(i, bmp); l.surNouvelle?.(i); } else liberer(bmp);
+            l.planifier();
+          }, () => enCours.delete(i));
+        }
+      }
+    };
+    // L'image décodée la plus proche du n° i
+    l.meilleure = (i) => {
+      for (let d = 0; d < NB; d++) {
+        if (decodees.has(i + d * l.sens)) return i + d * l.sens;
+        if (decodees.has(i - d * l.sens)) return i - d * l.sens;
+      }
+      return -1;
+    };
+    l.image = (i) => decodees.get(i);
+    l.viser = (i) => {
+      if (i === l.cible) return;
+      l.sens = i > l.cible ? 1 : -1;
+      l.cible = i;
+      l.planifier();
+    };
+    l.activer = (a) => { if (a !== l.actif) { l.actif = a; l.planifier(); } };
+    l.detruire = () => { l.detruit = true; l.actif = false; l.planifier(); };
+    return l;
+  }
+
+  let lecteur = creerLecteur(choisirVersion());
+  let proche = false; // l'histoire est-elle à l'écran (ou presque) ?
+  new IntersectionObserver(([e]) => {
+    proche = e.isIntersecting;
+    if (proche) lecteur.demarrer();
+    activite();
+  }, { rootMargin: '120% 0px' }).observe(section);
+  // On ne garde des images décodées QUE pendant la partie vidéo
+  const activite = () => lecteur.activer(proche && etat.passage < 1);
+
+  // La photo de l'étiquette pendant le dézoom : la dernière image, fixe
+  const imageFin = new Image();
+  imageFin.src = `/histoire/${niveau === 'bas' ? 'fin-petit' : 'fin'}.webp`;
+  imageFin.decode().then(() => placer(), () => {});
 
   /* ---------- Mise en place ---------- */
   const geo = {};
   function placer() {
     const L = calque.clientWidth;
     const H = calque.clientHeight;
-    const densite = Math.min(devicePixelRatio, 2);
-    // canvas plein écran, en pleine résolution d'écran
+    // Changement d'orientation du téléphone : il faut peut-être l'autre version
+    const version = choisirVersion();
+    if (version.startsWith('portrait') !== lecteur.nom.startsWith('portrait')) {
+      lecteur.detruire();
+      lecteur = creerLecteur(version);
+      lecteur.surNouvelle = surNouvelle;
+      if (proche) lecteur.demarrer();
+      activite();
+    }
+    // Canvas de la vidéo : pas plus de pixels que l'image n'en contient
+    // (au-delà, on agrandit pour rien : du travail sans gain de netteté)
+    const v = lecteur.v;
+    const largeurVideo = v.l / (v.x1 - v.x0); // largeur de la vidéo ENTIÈRE, en pixels de l'image
+    const echelleCss = Math.max(L / largeurVideo, H / v.h);
+    const densite = Math.max(1, Math.min(devicePixelRatio, 2, 1 / echelleCss));
     plein.width = Math.round(L * densite);
     plein.height = Math.round(H * densite);
 
@@ -118,48 +207,56 @@ export async function initialiserHistoire({ animationsReduites }) {
 
     // Zoom de départ de la scène : la photo couvre tout l'écran
     const zoom = Math.max(L / p.l, H / p.h);
-    canvas.width = Math.round(p.l * zoom * densite);
-    canvas.height = Math.round(p.h * zoom * densite);
+    const densitePhoto = Math.max(1, Math.min(devicePixelRatio, 2, (imageFin.naturalWidth || 2048) / (p.l * zoom)));
+    canvas.width = Math.round(p.l * zoom * densitePhoto);
+    canvas.height = Math.round(p.h * zoom * densitePhoto);
+    if (imageFin.complete && imageFin.naturalWidth) ctxPhoto.drawImage(imageFin, 0, 0, canvas.width, canvas.height);
 
     // Resserrement de la vidéo plein écran, pour qu'à la fin elle ait
     // exactement le cadrage de la scène au moment du passage
-    let k = 1;
-    if (nat.l) {
-      const cw = Math.min(nat.l, nat.h * RATIO_PHOTO); // largeur de l'image utilisée dans la photo
-      const echellePhoto = (p.l * zoom) / cw;
-      const echellePlein = Math.max(L / nat.l, H / nat.h);
-      k = echellePhoto / echellePlein;
-    }
+    // (calcul en "unités vidéo" : hauteur de la vidéo = 1, largeur = ratio)
+    const cw = Math.min(manifeste.ratio, RATIO_PHOTO); // largeur de vidéo utilisée dans la photo
+    const echellePhoto = (p.l * zoom) / cw;
+    const echellePlein = Math.max(L / manifeste.ratio, H);
+    const k = echellePhoto / echellePlein;
     Object.assign(geo, { L, H, p, zoom, k, cx: p.x + p.l / 2, cy: p.y + p.h / 2 });
     dessiner(true);
     appliquer();
   }
 
   /* ---------- Dessin ---------- */
-  let derniere = -1;
+  let dessinee = -1;
   function dessiner(forcer = false) {
-    const i = Math.round(etat.video * (NB_IMAGES - 1));
-    if (i === derniere && !forcer) return;
-    const img = image(i);
-    if (!img) return;
-    derniere = i;
-    const iw = img.naturalWidth, ih = img.naturalHeight;
-    // plein écran : "cover" (remplit l'écran, centré)
-    const e = Math.max(plein.width / iw, plein.height / ih);
-    const dl = iw * e, dh = ih * e;
-    ctxPlein.drawImage(img, (plein.width - dl) / 2, (plein.height - dh) / 2, dl, dh);
-    // photo de l'étiquette : recadrée au format de la photo imprimée
-    let sw = iw, sh = iw / RATIO_PHOTO;
-    if (sh > ih) { sh = ih; sw = ih * RATIO_PHOTO; }
-    ctxPhoto.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+    const i = Math.round(etat.video * (NB - 1));
+    lecteur.viser(i);
+    const j = lecteur.meilleure(i);
+    if (j < 0 || (j === dessinee && !forcer)) return;
+    dessinee = j;
+    const img = lecteur.image(j);
+    // "cover" : la vidéo ENTIÈRE remplit l'écran, centrée ; l'image (qui
+    // n'en est peut-être que la bande centrale) est posée à sa place
+    const v = lecteur.v;
+    const largeurVideo = v.l / (v.x1 - v.x0);
+    const e = Math.max(plein.width / largeurVideo, plein.height / v.h);
+    const x = (plein.width - largeurVideo * e) / 2 + v.x0 * largeurVideo * e;
+    ctxPlein.drawImage(img, x, (plein.height - v.h * e) / 2, v.l * e, v.h * e);
   }
+  // Une image vient d'être décodée : si elle est plus proche que celle
+  // affichée, on la montre
+  function surNouvelle(i) {
+    const cible = Math.round(etat.video * (NB - 1));
+    if (dessinee < 0 || Math.abs(i - cible) < Math.abs(dessinee - cible)) dessiner(true);
+  }
+  lecteur.surNouvelle = surNouvelle;
 
   /* ---------- L'animation pilotée par le scroll ---------- */
   const etat = { video: 0, serre: 0, passage: 0, dezoom: 0, revele: 0 };
   let finAnnoncee = false;
+  let visible3d = false;
   function appliquer() {
     if (!geo.L) return;
-    dessiner();
+    activite();
+    if (etat.passage < 1) dessiner();
     // 1. vidéo plein écran, qui se resserre doucement à la fin
     plein.style.transform = `scale(${1 + (geo.k - 1) * etat.serre})`;
     plein.style.opacity = 1 - etat.passage;
@@ -172,6 +269,10 @@ export async function initialiserHistoire({ animationsReduites }) {
     scene.style.transform = `translate(${ax - s * geo.cx}px, ${ay - s * geo.cy}px) scale(${s})`;
     // 4. la vraie section apparaît : bouteille 3D + texte d'achat
     canvas3d.style.opacity = etat.revele;
+    if ((etat.revele > 0) !== visible3d) {
+      visible3d = etat.revele > 0;
+      section.dispatchEvent(new CustomEvent('histoire:3d', { detail: visible3d }));
+    }
     texteAchat.style.opacity = etat.revele;
     texteAchat.style.transform = `translateY(${(1 - etat.revele) * 30}px)`;
     calque.style.visibility = etat.revele >= 1 ? 'hidden' : 'visible';

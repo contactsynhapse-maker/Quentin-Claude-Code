@@ -43,6 +43,12 @@ export function initialiserPerso({ animationsReduites, webgl }) {
   let revele = false;
   const attente = [];
   section.addEventListener('histoire:fin', () => { revele = true; attente.splice(0).forEach((f) => f()); });
+  // Pendant la vidéo, la bouteille 3D est cachée (opacité 0) : inutile de
+  // la calculer 60 fois par seconde. histoire.js prévient quand elle
+  // devient visible / invisible.
+  let visible3d = !section.querySelector('.histoire');
+  let vitrineCreee = null;
+  section.addEventListener('histoire:3d', (e) => { visible3d = e.detail; vitrineCreee?.pause(!visible3d); });
   const quandRevele = (f) => (revele ? f() : attente.push(f));
 
   const lire = () => {
@@ -65,6 +71,7 @@ export function initialiserPerso({ animationsReduites, webgl }) {
         perso: lire(),
         cadrage: (L, H) => ({ x: 0.5, sol: 0.88, hauteur: L / H < 0.8 ? 0.72 : 0.76 }),
       });
+      vitrineCreee = vitrine;
       const poste = vitrine.postes[0];
       const bouteille = poste.bouteille;
 
@@ -143,6 +150,8 @@ export function initialiserPerso({ animationsReduites, webgl }) {
         }
       });
       section.classList.add('est-3d');
+      vitrine.rendre(); // une première image prête, même en pause
+      vitrine.pause(!visible3d);
       vitrine.demarrer();
     },
     { rootMargin: '60% 0px' }

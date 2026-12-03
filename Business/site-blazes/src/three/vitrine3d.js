@@ -19,6 +19,7 @@ import { creerBouteille, MESURES } from './bouteille.js';
 import { creerReflet } from './reflet.js';
 import { creerOmbre } from './ombre.js';
 import { creerEnvironnementStudio } from './studio.js';
+import { densite3d, creerRegulateur, niveau } from '../core/perf.js';
 
 const FOV = 20;
 const TAN_DEMI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -33,8 +34,10 @@ const HT = MESURES.hauteurTotale;
  *                  x = centre de la bouteille, sol = ligne du sol,
  *                  hauteur = taille de la bouteille.
  *   capture      : true pour pouvoir lire l'image (génération des rendus)
+ *   pleinEcran   : grand canvas → densité de pixels plafonnée
+ *   vignette     : petit canvas → étiquettes en définition réduite (suffisante)
  */
-export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false, pleinEcran = false }) {
+export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false, pleinEcran = false, vignette = false }) {
   const tactile = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -43,9 +46,11 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: capture,
   });
-  // plein écran : densité plafonnée à 1,5 (fluide sur les écrans Retina) ;
-  // petites vignettes : jusqu'à 2 (net)
-  renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, tactile || pleinEcran ? 1.5 : 2));
+  // Densité de pixels selon l'appareil (voir core/perf.js) : plein écran
+  // ou téléphone → plafonnée (fluide) ; petites vignettes → plus nette
+  renderer.setPixelRatio(capture ? 1 : densite3d(tactile || pleinEcran ? 'plein' : 'vignette'));
+  // Si l'appareil peine malgré tout, la résolution baisse toute seule
+  const reguler = capture ? () => {} : creerRegulateur(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
 
@@ -57,7 +62,8 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 300);
 
   /* ---------- Bouteilles (+ reflet + ombre pour chacune) ---------- */
-  const options = { hauteDefinition: capture || !tactile };
+  // Étiquettes en haute définition : ordinateur seulement (et pas en mode "bas")
+  const options = { hauteDefinition: capture || (!tactile && niveau !== 'bas' && !vignette) };
   const sources = perso ? [null] : sauces;
   const postes = [];
   for (const s of sources) {
@@ -102,6 +108,13 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
   const vitrine = {
     renderer, scene, camera, postes, cadrer, largeurVisible,
     avantRendu: null, // (dt) => { … } : défini par l'appelant
+    // Pause manuelle (ex. : canvas présent mais invisible, opacité 0) :
+    // un canvas transparent coûte autant à calculer qu'un canvas visible !
+    enPause: false,
+    pause(p) {
+      vitrine.enPause = p;
+      if (!p && visible) vitrine.demarrer();
+    },
     rendre() {
       for (const p of postes) {
         p.ombre.position.x = p.bouteille.position.x;
@@ -117,13 +130,15 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
     },
   };
   function image(t) {
-    if (!visible || document.hidden) {
+    if (!visible || document.hidden || vitrine.enPause) {
       enCours = false;
       return;
     }
     requestAnimationFrame(image);
     horloge.update(t);
-    vitrine.avantRendu?.(Math.min(horloge.getDelta(), 0.05));
+    const dt = horloge.getDelta();
+    reguler(dt);
+    vitrine.avantRendu?.(Math.min(dt, 0.05));
     vitrine.rendre();
   }
   vitrine.demarrer = () => {

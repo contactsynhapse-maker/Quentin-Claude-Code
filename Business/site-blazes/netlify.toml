@@ -1,18 +1,11 @@
 # Configuration Netlify (hébergement)
+# (dans Netlify : "Base directory" = Business/site-blazes)
 [build]
   command = "npm run build"   # commande qui fabrique le site
   publish = "dist"            # dossier produit par Vite
 
-# MAQUETTE : on demande aux moteurs de recherche de ne rien indexer.
-# À SUPPRIMER à la mise en ligne officielle.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
+[build.environment]
+  NODE_VERSION = "22"
 
-# Les fichiers produits par Vite ont un nom unique (empreinte) :
-# on peut demander au navigateur de les garder en cache 1 an.
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+# Les en-têtes (cache, noindex de la MAQUETTE…) sont dans public/_headers :
+# un seul fichier, compris aussi par Cloudflare Pages.

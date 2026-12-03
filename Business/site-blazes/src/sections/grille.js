@@ -14,6 +14,7 @@
  */
 import { gsap } from 'gsap';
 import { sauces } from '../config/sauces.js';
+import { niveau } from '../core/perf.js';
 
 const RATIO_IMAGE = 600 / 1100; // proportions des images des bouteilles
 const REPOS = -0.32; // angle des images (trois-quarts face)
@@ -28,13 +29,22 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
       pageSauce.ouvrir(i, b.querySelector('.carte__visuel'));
     })
   );
-  // On prépare la 3D de la page quand la grille approche (ouverture instantanée)
-  const io = new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    pageSauce.preparer3D();
-  }, { rootMargin: '50% 0px' });
-  io.observe(document.querySelector('.grille'));
+  // La 3D de la page (un 2e moteur 3D plein écran, assez lourd) :
+  //  - ordinateur puissant : préparée dès que la grille approche
+  //    → ouverture instantanée ;
+  //  - téléphone / petit appareil : préparée seulement quand le doigt
+  //    touche une bouteille (on ne charge pas la mémoire pour rien si
+  //    le visiteur ne clique jamais).
+  if (niveau === 'haut') {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      pageSauce.preparer3D();
+    }, { rootMargin: '50% 0px' });
+    io.observe(document.querySelector('.grille'));
+  } else {
+    boutons.forEach((b) => b.addEventListener('pointerdown', () => pageSauce.preparer3D(), { once: true, passive: true }));
+  }
 
   if (!webgl || animationsReduites || !matchMedia('(pointer: fine)').matches) return;
 
@@ -77,7 +87,7 @@ export function initialiserGrille({ animationsReduites, webgl, pageSauce }) {
   function preparer(poste) {
     poste.pret ??= (async () => {
       const { creerVitrine } = await import('../three/vitrine3d.js');
-      poste.vitrine = await creerVitrine(poste.canvas, { sauces: [sauces[0]], cadrage: () => poste.cadre });
+      poste.vitrine = await creerVitrine(poste.canvas, { sauces: [sauces[0]], cadrage: () => poste.cadre, vignette: true });
       const bouteille = poste.vitrine.postes[0].bouteille;
       poste.vitrine.avantRendu = (dt) => {
         poste.temps += dt;

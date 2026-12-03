@@ -218,3 +218,18 @@ body {
     display: none; /* sur mobile : logo + bouton seulement (menu plus tard) */
   }
 }
+
+/* ---------- 7. APPAREILS MODESTES (voir src/core/perf.js) ----------
+   Le flou d'arrière-plan ("verre dépoli") est recalculé à CHAQUE image
+   quand ce qui défile derrière bouge (vidéo, 3D) : c'est cher pour un
+   téléphone. Sur ces appareils, on le remplace par un fond presque
+   opaque : visuellement très proche, et gratuit. */
+:root:not([data-perf='haut']) .entete--fond,
+:root:not([data-perf='haut']) .retour-haut {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgb(244 241 236 / 0.95);
+}
+:root:not([data-perf='haut']) .theme-sombre .entete--fond {
+  background: rgb(42 14 11 / 0.94);
+}

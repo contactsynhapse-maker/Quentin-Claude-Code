@@ -1,0 +1,27 @@
+# _headers — règles de cache lues par l'hébergeur (Netlify ou Cloudflare Pages)
+# ------------------------------------------------------------------
+# Le "cache" = le navigateur du visiteur (et les serveurs du CDN, partout
+# dans le monde) gardent une copie des fichiers. 2e visite : rien n'est
+# re-téléchargé, le site s'affiche instantanément.
+
+# Fichiers générés par Vite : leur nom contient une empreinte
+# (ex. index-fw2s1CwS.js) qui change à chaque modification.
+# → on peut les garder 1 an sans risque : "immutable".
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Images de la vidéo, des bouteilles, polices… (noms fixes) : 1 semaine,
+# puis le navigateur vérifie discrètement s'il y a du nouveau.
+/histoire/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/bouteilles/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/bouteilles-face/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# Toutes les pages. MAQUETTE : les moteurs de recherche ne doivent rien
+# indexer (X-Robots-Tag) → ligne À SUPPRIMER à la mise en ligne officielle.
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

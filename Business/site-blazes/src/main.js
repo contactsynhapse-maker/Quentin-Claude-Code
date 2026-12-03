@@ -12,6 +12,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { sauces } from './config/sauces.js';
+import './core/perf.js'; // en premier : détecte la puissance de l'appareil (data-perf sur <html>)
 import { initialiserScroll } from './core/scroll.js';
 import { creerTransitionHero } from './hero/transition.js';
 import { initialiserIntro } from './sections/intro.js';

@@ -66,8 +66,11 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
   }
 
   /* ---------- La 3D (créée à la première ouverture) ---------- */
-  async function preparer3D() {
-    if (vitrine || !webgl) return vitrine;
+  // Une seule création, même si on la demande deux fois en même temps
+  // (doigt posé PUIS clic) : la 2e demande attend la 1re.
+  let creation = null;
+  const preparer3D = () => (webgl ? (creation ??= creer3D()) : Promise.resolve(null));
+  async function creer3D() {
     const { creerVitrine } = await import('../three/vitrine3d.js');
     vitrine = await creerVitrine(page.querySelector('.page-sauce__canvas'), { sauces: [sauces[0], sauces[1]], cadrage, pleinEcran: true });
     vitrine.postes.forEach((p, k) => (p.indice = k));

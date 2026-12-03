@@ -14,6 +14,7 @@
  * ------------------------------------------------------------------
  */
 import * as THREE from 'three';
+import { densite3d, creerRegulateur } from '../core/perf.js';
 import { creerBouteille, MESURES } from '../three/bouteille.js';
 import { creerReflet } from '../three/reflet.js';
 import { creerOmbre } from '../three/ombre.js';
@@ -52,7 +53,8 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
   });
   // Densité de pixels plafonnée : au-delà de 2 (1,5 sur téléphone),
   // l'œil ne voit plus la différence mais la batterie, si.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // canvas plein écran : 1,5 suffit, et c'est bien plus fluide
+  renderer.setPixelRatio(densite3d('plein')); // canvas plein écran : densité plafonnée selon l'appareil (core/perf.js)
+  const reguler = creerRegulateur(renderer); // l'appareil peine ? la résolution baisse toute seule
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // "Neutral" : réglage des couleurs qui respecte les teintes réelles du
   // produit (les autres modes ont tendance à délaver ou saturer).
@@ -213,6 +215,7 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     }
     requestAnimationFrame(image);
     horloge.update(temps);
+    reguler(horloge.getDelta());
     const dt = Math.min(horloge.getDelta(), 0.05); // plafonné : pas de saut après une pause
 
     // "lerp" : on avance de 5 % vers la cible à chaque image → mouvement doux
