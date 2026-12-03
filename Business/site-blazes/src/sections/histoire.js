@@ -63,7 +63,13 @@ export async function initialiserHistoire({ animationsReduites }) {
   section.classList.add('perso--histoire');
 
   /* ---------- Les images de la vidéo (chargées quand on approche) ---------- */
-  const taille = innerWidth < 900 ? 'petit' : 'grand';
+  // Quelle taille d'images ? Selon les VRAIS pixels nécessaires : la vidéo
+  // (format paysage, ~1,83:1) couvre tout l'écran. Sur un téléphone en
+  // portrait, c'est la HAUTEUR de l'écran qui compte (la vidéo est
+  // recadrée sur les côtés, donc très agrandie) → il faut les grandes.
+  const RATIO_VIDEO = 3582 / 1956;
+  const pixelsUtiles = Math.max(innerWidth, innerHeight * RATIO_VIDEO) * Math.min(devicePixelRatio, 2);
+  const taille = pixelsUtiles > 1600 ? 'grand' : 'petit';
   const images = [];
   const nat = { l: 0, h: 0 }; // taille naturelle des images
   new IntersectionObserver(([e], obs) => {

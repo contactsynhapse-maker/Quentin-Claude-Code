@@ -56,13 +56,19 @@ if (agrandies.length >= 90) {
 }
 
 // 2. Compression WebP en deux tailles.
-//    "grand" : taille d'origine (agrandir ici n'ajouterait aucun détail),
-//    bonne qualité + un léger renforcement de netteté.
-for (const [dossier, largeur, qualite] of [['grand', 1920, 84], ['petit', 860, 74]]) {
+//    Avec les images agrandies (×3) on peut viser plus grand : 2560 px
+//    pour les écrans "retina" d'ordinateur, 1280 px pour les téléphones
+//    (un iPhone affiche ~1170 vrais pixels de large). Sans elles, on
+//    reste à la taille d'origine (agrandir ici n'ajouterait aucun détail).
+//    Netteté : renforcement léger, encore plus léger sur les images
+//    agrandies (l'IA a déjà affiné les détails, trop = effet "plastique").
+const tailles = source === AGRANDIES ? [['grand', 2560, 80], ['petit', 1280, 72]] : [['grand', 1920, 84], ['petit', 860, 74]];
+const nettete = source === AGRANDIES ? { sigma: 0.6, m1: 0.5, m2: 1 } : { sigma: 0.8, m1: 0.8, m2: 2 };
+for (const [dossier, largeur, qualite] of tailles) {
   mkdirSync(OUT + dossier, { recursive: true });
   for (const [k, f] of images.entries()) {
     let img = sharp(join(source, f)).resize({ width: largeur, withoutEnlargement: true });
-    await img.sharpen({ sigma: 0.8, m1: 0.8, m2: 2 }).webp({ quality: qualite, smartSubsample: true }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
+    await img.sharpen(nettete).webp({ quality: qualite, smartSubsample: true }).toFile(`${OUT}${dossier}/${String(k + 1).padStart(3, '0')}.webp`);
   }
 }
 console.log(`✔ ${images.length} images dans public/histoire/ (grand + petit)`);
