@@ -30,7 +30,10 @@ mkdirSync(TMP, { recursive: true });
 // à la place de l'extraction depuis la vidéo (voir docs/agrandir-video.md)
 const AGRANDIES = ici('../assets-sources/perso/images-agrandies/');
 const A_AGRANDIR = ici('../assets-sources/perso/images-a-agrandir/');
-const agrandies = existsSync(AGRANDIES) ? readdirSync(AGRANDIES).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort() : [];
+// (on cherche aussi dans les sous-dossiers, ex. images-agrandies/upscale/)
+const agrandies = existsSync(AGRANDIES)
+  ? readdirSync(AGRANDIES, { recursive: true }).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort((a, b) => a.split('/').pop().localeCompare(b.split('/').pop()))
+  : [];
 
 let source = TMP;
 let images;
