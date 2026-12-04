@@ -128,6 +128,58 @@ const ZONES_MANUELLES = {
   'pear-of-queens': { left: 97, top: 692, width: 343, height: 648 },
 };
 
+// Photos à l'éclairage inégal (papier plus sombre, bande d'ombre sur un
+// bord) : on y ajoute une correction d'éclairage colonne par colonne.
+const ECLAIRAGE_A_CORRIGER = ['mango-mood', 'aie-ail-aie-forte'];
+
+/**
+ * Éclairage uniforme ("flat field", comme en photo) :
+ * la bouteille est arrondie aux arêtes, donc la lumière varie de gauche
+ * à droite (un bord dans l'ombre = la "bande noire"). Pour CHAQUE colonne
+ * de pixels, on mesure la couleur réelle du papier (les pixels clairs et
+ * peu colorés : ni le texte, ni le logo, ni les bandeaux de couleur),
+ * puis on multiplie la colonne pour ramener ce papier au blanc de
+ * référence. Le papier devient uniforme ; les encres gardent leur
+ * contraste, puisqu'elles reçoivent la même correction que leur papier.
+ */
+function eclairageUniforme(data, L, H, cible) {
+  const papierColonne = [];
+  for (let x = 0; x < L; x++) {
+    const px = [];
+    for (let y = 0; y < H; y++) {
+      const i = (y * L + x) * 3;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      // (le papier dans l'ombre d'une arête tire sur le beige-brun : on l'accepte ;
+      //  on n'écarte que les couleurs franches : bandeau jaune, logo rouge…)
+      if (max > 40 && (max - min) / max < 0.5) px.push([r + g + b, r, g, b]);
+    }
+    // le papier = les pixels les plus clairs (entre 60 et 90 % du classement)
+    px.sort((a, b) => a[0] - b[0]);
+    const tranche = px.slice(Math.floor(px.length * 0.6), Math.ceil(px.length * 0.9));
+    papierColonne.push(tranche.length ? [1, 2, 3].map((c) => tranche.reduce((s, p) => s + p[c], 0) / tranche.length) : null);
+  }
+  // Lissage entre colonnes voisines (évite les rayures)
+  const R = 3;
+  const lisse = papierColonne.map((_, x) => {
+    const v = [0, 0, 0];
+    let n = 0;
+    for (let d = -R; d <= R; d++) {
+      const p = papierColonne[x + d];
+      if (p) { v[0] += p[0]; v[1] += p[1]; v[2] += p[2]; n++; }
+    }
+    return n ? v.map((c) => c / n) : cible;
+  });
+  for (let x = 0; x < L; x++) {
+    const gains = lisse[x].map((c, k) => Math.min(2.4, Math.max(0.7, cible[k] / Math.max(c, 1))));
+    for (let y = 0; y < H; y++) {
+      const i = (y * L + x) * 3;
+      for (let k = 0; k < 3; k++) data[i + k] = Math.min(255, Math.round(data[i + k] * gains[k]));
+    }
+  }
+  return data;
+}
+
 const zones = {};
 for (const id of SAUCES) {
   const src = SRC + `bouteille-${id}.webp`;
@@ -147,10 +199,14 @@ for (const id of SAUCES) {
   }
   const cible = [246, 245, 242];
   const gains = somme.map((s, c) => Math.min(1.45, cible[c] / (s / Math.max(n, 1))));
-  await sharp(src)
-    .extract(zone)
-    .resize(512, 1024, { fit: 'fill', kernel: 'lanczos3' })
-    .linear(gains, [0, 0, 0])
+  let image = sharp(src).extract(zone).resize(512, 1024, { fit: 'fill', kernel: 'lanczos3' });
+  if (ECLAIRAGE_A_CORRIGER.includes(id)) {
+    const brut = await image.removeAlpha().raw().toBuffer();
+    image = sharp(eclairageUniforme(brut, 512, 1024, cible), { raw: { width: 512, height: 1024, channels: 3 } });
+  } else {
+    image = image.linear(gains, [0, 0, 0]);
+  }
+  await image
     .modulate({ saturation: 1.06 })
     .sharpen({ sigma: 0.7 })
     .webp({ quality: 86 })
