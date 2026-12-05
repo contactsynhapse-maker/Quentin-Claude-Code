@@ -35,8 +35,39 @@
         <a href="#personnaliser">Personnaliser</a>
         <a href="#contact">Contact</a>
       </nav>
-      <a class="bouton bouton--accent" href="https://blazeshotsauces.com/collections/all">Boutique</a>
+      <!-- Le MENU : toujours accessible, il donne une vue d'ensemble du
+           site sans avoir à traverser les animations -->
+      <button class="entete__menu" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="entete__burger" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="entete__menu-texte">Menu</span>
+      </button>
     </header>
+
+    <!-- ============ LE MENU (plein écran) ============
+         Les sauces de la plus douce à la plus forte (un clic ouvre la
+         fiche), puis les grandes rubriques. Un clic = on y est,
+         directement, sans dérouler les animations. -->
+    <div class="menu" id="menu" hidden>
+      <nav class="menu__contenu" aria-label="Menu du site">
+        <ul class="menu__rubriques">
+          <li><a href="#toute-la-gamme" data-saut>Les sauces</a></li>
+          <li><a href="#coffret" data-saut>Le coffret <span class="menu__badge">Nouveau</span></a></li>
+          <li><a href="#personnaliser" data-saut>Ta sauce perso</a></li>
+          <li><a href="https://blazeshotsauces.com/products/carte-cadeaux-blazes-hot-sauces">Carte cadeau</a></li>
+          <li><a href="#contact" data-saut>Contact</a></li>
+        </ul>
+        <div class="menu__gamme">
+          <p class="menu__surtitre">Les 12 sauces <span>· de la plus douce à la plus forte</span></p>
+          <ol class="menu__sauces"><!--MENU-->
+          </ol>
+        </div>
+        <p class="menu__reseaux">
+          <a href="https://www.instagram.com/blazes_hotsauces">Instagram</a>
+          <a href="https://www.tiktok.com/@blazes.hot.sauces">TikTok</a>
+          <a href="mailto:contact@blazeshotsauces.com">contact@blazeshotsauces.com</a>
+        </p>
+      </nav>
+    </div>
 
     <!-- La scène 3D de la bouteille Everything Toulouse, FIXÉE à l'écran :
          la même bouteille passe du hero à la section "Pêche, abricot,
@@ -55,16 +86,17 @@
       <section class="hero" id="accueil" aria-labelledby="hero-titre">
         <div class="hero__mot-zone">
           <!-- Le mot. Deux <span> pour pouvoir le couper en "BLA / ZES"
-               sur téléphone. Pas d'espace entre eux : Google et les
+               sur téléphone. (.hero__trou : sur téléphone, un espace entre
+               le E et le S où se pose la bouteille.) Pas d'espace entre eux : Google et les
                lecteurs d'écran lisent bien "Blazes". -->
           <h1 class="hero__mot" id="hero-titre">
-            <span class="hero__ligne hero__ligne--gauche"><span class="hero__lettres">Bla</span></span><span class="hero__ligne hero__ligne--droite"><span class="hero__lettres">zes</span><span class="hero__ligne-base" aria-hidden="true"></span></span>
+            <span class="hero__ligne hero__ligne--gauche"><span class="hero__lettres">Bla</span></span><span class="hero__ligne hero__ligne--droite"><span class="hero__lettres">ze<span class="hero__trou" aria-hidden="true"></span>s</span><span class="hero__ligne-base" aria-hidden="true"></span></span>
             <span class="sr-only"> – sauces piquantes artisanales de Toulouse</span>
           </h1>
           <!-- Le reflet : une copie décorative (aria-hidden = ignorée par
                les lecteurs d'écran), retournée sous la ligne de base. -->
           <div class="hero__mot hero__reflet" aria-hidden="true">
-            <span class="hero__ligne hero__ligne--gauche">Bla</span><span class="hero__ligne hero__ligne--droite">zes</span>
+            <span class="hero__ligne hero__ligne--gauche">Bla</span><span class="hero__ligne hero__ligne--droite">ze<span class="hero__trou"></span>s</span>
           </div>
         </div>
 
@@ -87,7 +119,7 @@
         <div class="intro__contenu">
           <div class="intro__gauche">
             <p class="surtitre revele">Everything Toulouse · l'originale</p>
-            <h2 class="intro__titre revele" id="intro-titre">Pêche,<br />abricot,<br />piment.</h2>
+            <h2 class="intro__titre revele" id="intro-titre">Pêche,<br /> abricot,<br /> piment.</h2>
           </div>
           <div class="intro__colonne">
             <p class="intro__texte revele">
@@ -197,8 +229,10 @@
           <canvas class="perso__canvas" aria-hidden="true"></canvas>
         </div>
         <div class="perso__texte">
-          <p class="surtitre">Sauce personnalisée · 17,90 €</p>
-          <h2 class="perso__titre" id="perso-titre">Ta sauce.<br />Ton histoire.</h2>
+          <div class="perso__entete">
+            <p class="surtitre">Sauce personnalisée · 17,90 €</p>
+            <h2 class="perso__titre" id="perso-titre">Ta sauce.<br />Ton histoire.</h2>
+          </div>
           <p class="perso__description">
             Anniversaire, mariage, cadeau d'invités ou d'entreprise : compose ta recette et ton étiquette,
             on la prépare à la main, rien que pour toi. Essaie, l'étiquette change en direct.

@@ -14,6 +14,11 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { parId } from '../config/sauces.js';
 import { creerIngredients, placerReperes } from '../ui/ingredients.js';
+import { cadrageIntro, estPortrait } from '../config/cadrages.js';
+import { tactile } from '../core/perf.js';
+
+// Même cadrage que la bouteille 3D (config/cadrages.js)
+const cadrage = (L, H) => cadrageIntro(L, H);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,9 +32,15 @@ const PLACES = [
   [-0.36, 0.42, 0.2, 'avant'], // piment, en bas à gauche
 ];
 
-// Même cadrage que la bouteille dans scene-hero.js (cadrageIntro)
-const cadrage = (L, H) =>
-  L / H < 0.8 ? { x: 0.68, sol: 0.5, hauteur: 0.34 } : { x: 0.56, sol: 0.88, hauteur: 0.74 };
+// Téléphone : la bouteille est centrée, entre le titre et le texte. Les
+// fruits se répartissent de chaque côté, sans jamais sortir de l'écran
+// ni toucher la bouteille (elle fait ~0,25 hauteur de large).
+const PLACES_TELEPHONE = [
+  [0.43, -0.3, 0.27, 'arriere'], // demi-pêche, en haut à droite
+  [0.47, 0.14, 0.25, 'avant'], // demi-abricot, à droite
+  [-0.43, -0.28, 0.25, 'arriere'], // pêche entière, en haut à gauche
+  [-0.45, 0.18, 0.28, 'avant'], // piment, à gauche
+];
 
 export function initialiserIntro({ animationsReduites, webgl }) {
   const section = document.querySelector('.intro');
@@ -38,7 +49,8 @@ export function initialiserIntro({ animationsReduites, webgl }) {
     avant: section.querySelector('.decouverte__ingredients--avant'),
     arriere: section.querySelector('.decouverte__ingredients--arriere'),
   };
-  const fruits = creerIngredients(couches, parId('everything-toulouse'), PLACES);
+  const portrait = estPortrait(innerWidth, innerHeight);
+  const fruits = creerIngredients(couches, parId('everything-toulouse'), portrait ? PLACES_TELEPHONE : PLACES);
   placerReperes(section, cadrage);
   new ResizeObserver(() => placerReperes(section, cadrage)).observe(section);
 
@@ -54,7 +66,10 @@ export function initialiserIntro({ animationsReduites, webgl }) {
     onLeave: () => fruits.montrer(false),
     onLeaveBack: () => fruits.montrer(false),
   });
-  // Parallaxe : la couche de devant glisse plus que celle de derrière
+  // Parallaxe : la couche de devant glisse plus que celle de derrière.
+  // (Pas sur téléphone : des fruits déplacés en JavaScript pendant que la
+  //  page défile "en natif" tremblent légèrement. Ils flottent déjà.)
+  if (tactile) return;
   const parallaxe = (el, d) =>
     gsap.fromTo(el, { y: d }, { y: -d, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } });
   parallaxe(couches.avant, 70);

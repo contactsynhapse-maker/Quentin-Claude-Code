@@ -281,7 +281,7 @@ export async function initialiserHistoire({ animationsReduites }) {
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
-    scrollTrigger: { trigger: section, start: 'top top', end: '+=320%', pin: true, scrub: 0.6 },
+    scrollTrigger: { id: 'histoire', trigger: section, start: 'top top', end: '+=320%', pin: true, scrub: 0.6 }, // id : le menu saute à sa fin
     onUpdate: appliquer,
   });
   tl.to(etat, { video: 1, duration: 0.6 }, 0)

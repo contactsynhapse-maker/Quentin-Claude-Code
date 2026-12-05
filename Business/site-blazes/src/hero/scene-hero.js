@@ -20,6 +20,7 @@ import { creerReflet } from '../three/reflet.js';
 import { creerOmbre } from '../three/ombre.js';
 import { creerEnvironnementStudio } from '../three/studio.js';
 import { etat } from '../core/etat.js';
+import { cadrageIntro, estPortrait } from '../config/cadrages.js';
 
 const FOV = 20; // angle de vue étroit = "téléobjectif" : peu de déformation, rendu "photo produit"
 const VITESSE_OSCILLATION = 0.45; // vitesse du va-et-vient
@@ -27,7 +28,9 @@ const AMPLITUDE = 0.55; // ±31° : on voit les côtés de l'étiquette, jamais 
 const ANGLE_REPOS = -0.15; // centre de l'oscillation (légèrement de trois-quarts)
 const HAUTEUR_OEIL = 0.62; // hauteur de la caméra, en fraction de la bouteille
 // Hauteur de la bouteille par rapport au mot (1 = même hauteur que les lettres)
-const RATIO_BOUTEILLE = { uneLigne: 1.12, deuxLignes: 0.92 };
+// (deux lignes = téléphone, "BLA / ZES" : la bouteille est plus petite,
+//  et posée entre le E et le S)
+const RATIO_BOUTEILLE = { uneLigne: 1.12, deuxLignes: 0.6 };
 const ANGLE_ARRIVEE = -0.3; // orientation finale : légèrement de trois-quarts
 const TAN_DEMI = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
@@ -92,11 +95,8 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
   const RATIO_MAJ = hauteurMajuscules();
   const repere = mot.querySelector('.hero__ligne-base'); // élément vide posé sur la ligne de base
 
-  // Cadrage de la bouteille dans la section "Pêche, abricot, piment"
-  // (en fractions de la section) : centre-droit sur ordinateur, en haut
-  // à droite sur téléphone. Les fruits de la section utilisent le même.
-  const cadrageIntro = (L, H) =>
-    L / H < 0.8 ? { x: 0.68, sol: 0.5, hauteur: 0.34 } : { x: 0.56, sol: 0.88, hauteur: 0.74 };
+  // Cadrage de la bouteille dans la section "Pêche, abricot, piment" :
+  // voir config/cadrages.js (les fruits de la section utilisent le même).
 
   function cadrer() {
     const L = canvas.clientWidth;
@@ -117,6 +117,17 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     const hauteurMot = (nbLignes - 1) * interligne + RATIO_MAJ * taille;
     // La bouteille dépasse un peu du mot (voir RATIO_BOUTEILLE en haut du fichier)
     cadre.hauteurDepart = hauteurMot * (nbLignes > 1 ? RATIO_BOUTEILLE.deuxLignes : RATIO_BOUTEILLE.uneLigne);
+    // Téléphone ("BLA / ZES") : la bouteille se pose dans l'espace ménagé
+    // entre le E et le S (.hero__trou, voir hero.css) : elle ne cache
+    // aucune lettre. On mesure où il se trouve dans la page.
+    cadre.xDepart = L / 2;
+    const trou = mot.querySelector('.hero__trou');
+    if (nbLignes > 1 && trou?.offsetWidth) {
+      const ligne = trou.closest('.hero__ligne');
+      const decalage = parseFloat(ligne.style.transform.match(/translate\(([-\d.]+)px/)?.[1] ?? 0); // (écartement en cours)
+      const r = trou.getBoundingClientRect();
+      cadre.xDepart = r.left + r.width / 2 - decalage - rHero.left;
+    }
     cadre.L = L;
     cadre.H = H;
     placerCamera();
@@ -147,20 +158,24 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     etat.progressionIntro = q;
 
     // 1 → 2 : du mot BLAZES (qui bouge avec le hero) au centre de l'écran
-    const depart = { x: L / 2, sol: rHero.top + cadre.baseY, h: cadre.hauteurDepart };
-    const finHero = { x: L / 2, sol: H * 0.88, h: H * 0.8 };
+    const depart = { x: cadre.xDepart, sol: rHero.top + cadre.baseY, h: cadre.hauteurDepart };
+    // (téléphone : elle s'approche beaucoup moins — sur un écran haut et
+    //  étroit, 80 % de la hauteur, c'est une bouteille qui remplit tout)
+    const finHero = estPortrait(L, H) ? { x: L / 2, sol: H * 0.74, h: H * 0.46 } : { x: L / 2, sol: H * 0.88, h: H * 0.8 };
     const p = {
       x: lerp(depart.x, finHero.x, e),
       sol: lerp(depart.sol, finHero.sol, e),
       h: lerp(depart.h, finHero.h, e),
     };
     // 2 → 3 : vers sa place dans l'intro
-    const c = cadrageIntro(rIntro.width, rIntro.height);
+    const c = cadrageIntro(rIntro.width, rIntro.height, intro);
+    accrocher(rIntro);
     const intro3 = {
       x: rIntro.left + c.x * rIntro.width,
       // tant que la section monte, la place visée reste fixe à l'écran ;
       // une fois la section en haut, la bouteille défile avec elle
-      sol: c.sol * rIntro.height + Math.min(0, rIntro.top),
+      // (sur téléphone, c'est le canvas "accroché" qui défile : voir accrocher())
+      sol: c.sol * rIntro.height + (accroche ? 0 : Math.min(0, rIntro.top)),
       h: c.hauteur * rIntro.height,
     };
     const b = doux(q);
@@ -172,6 +187,32 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
       b,
       cache: rIntro.bottom < 0, // l'intro est passée : plus rien à dessiner
     };
+  }
+
+  /**
+   * TÉLÉPHONE : "accrocher" le canvas à la page une fois la bouteille posée.
+   * Sur iPhone / Android, la page défile sur un circuit à part, plus
+   * rapide que le JavaScript : une bouteille recalée en JS à chaque
+   * image a toujours un petit temps de retard → elle "glisse" en
+   * saccadant. Solution : dès que la section touche le haut de l'écran,
+   * le canvas n'est plus fixé à l'écran mais posé DANS la page, à
+   * l'endroit exact où il se trouve. Le navigateur le fait alors défiler
+   * avec le texte, parfaitement collé. (Ordinateur : inutile, le scroll
+   * fluide de Lenis est déjà synchronisé avec la 3D.)
+   */
+  const conteneur = canvas.parentElement;
+  let accroche = false;
+  function accrocher(rIntro) {
+    const a = tactile && rIntro.top < 0;
+    if (a === accroche) return;
+    if (a) {
+      const h = conteneur.offsetHeight; // même taille qu'avant : pas de redimensionnement
+      // top = position de la section dans la PAGE (là où elle touche le haut de l'écran)
+      Object.assign(conteneur.style, { position: 'absolute', top: `${rIntro.top + scrollY}px`, bottom: 'auto', height: `${h}px` });
+    } else {
+      Object.assign(conteneur.style, { position: '', top: '', bottom: '', height: '' });
+    }
+    accroche = a;
   }
 
   // Place la caméra pour que la bouteille tombe exactement à `pos`

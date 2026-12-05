@@ -27,16 +27,13 @@ export function initialiserInteractions({ animationsReduites }) {
     toggleClass: { targets: '.retour-haut', className: 'est-visible' },
   });
 
-  /* ---------- En-tête : se cache quand on descend, revient quand on remonte ---------- */
+  /* ---------- En-tête : TOUJOURS visible (logo + menu à portée de main) ;
+     une fois la page défilée, il prend un fond pour rester lisible ---------- */
   const entete = document.querySelector('.entete');
   ScrollTrigger.create({
     start: 0,
     end: 'max',
-    onUpdate: (st) => {
-      const y = st.scroll();
-      entete.classList.toggle('entete--fond', y > 80);
-      entete.classList.toggle('entete--cachee', st.direction === 1 && y > 160);
-    },
+    onUpdate: (st) => entete.classList.toggle('entete--fond', st.scroll() > 80),
   });
 
   if (animationsReduites) return;

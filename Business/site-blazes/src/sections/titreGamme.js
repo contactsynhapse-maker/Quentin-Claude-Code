@@ -60,22 +60,34 @@ export function initialiserTitreGamme({ animationsReduites }) {
     gsap.fromTo(section, { x: -10 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.25)' });
   }
 
+  // TÉLÉPHONE : pas de grand vide. Les deux lignes arrivent PENDANT que
+  // la section monte à l'écran (au lieu d'attendre qu'elle touche le
+  // haut), puis l'épinglage est plus court et le piment tombe tout de suite.
+  const portrait = matchMedia('(max-aspect-ratio: 4/5)').matches;
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
       trigger: section,
       start: 'top top',
-      end: '+=110%', // 1,1 écran de scroll pour toute la scène
+      end: portrait ? '+=70%' : '+=110%', // 1,1 écran de scroll pour toute la scène (0,7 sur téléphone)
       pin: true,
       scrub: 0.5,
     },
   });
-  tl.fromTo(ligne1, { xPercent: -110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0)
-    .fromTo(ligne2, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0.06)
-    // le piment tombe du haut de l'écran
-    .fromTo(piment, { y: () => -innerHeight * 1.1, rotate: 50, opacity: 0 }, { y: 0, rotate: -8, opacity: 1, duration: 0.25, ease: 'power3.in' }, 0.55)
+  let chute = 0.55; // moment où le piment commence à tomber
+  if (portrait) {
+    gsap.timeline({ scrollTrigger: { trigger: section, start: 'top 90%', end: 'top 20%', scrub: 0.5 } })
+      .fromTo(ligne1, { xPercent: -110, opacity: 0 }, { xPercent: 0, opacity: 1, ease: 'power3.out' }, 0)
+      .fromTo(ligne2, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, ease: 'power3.out' }, 0.15);
+    chute = 0.05;
+  } else {
+    tl.fromTo(ligne1, { xPercent: -110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0)
+      .fromTo(ligne2, { xPercent: 110, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.35, ease: 'power3.out' }, 0.06);
+  }
+  // le piment tombe du haut de l'écran
+  tl.fromTo(piment, { y: () => -innerHeight * 1.1, rotate: 50, opacity: 0 }, { y: 0, rotate: -8, opacity: 1, duration: 0.25, ease: 'power3.in' }, chute)
     // IMPACT : le mot s'écrase vraiment
-    .addLabel('impact', 0.8)
+    .addLabel('impact', chute + 0.25)
     .call(() => {
       // La "pluie" d'éclats seulement quand on descend
       if (tl.scrollTrigger.direction === 1) gicler();

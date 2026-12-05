@@ -23,6 +23,7 @@ import { initialiserCoffret } from './sections/coffret.js';
 import { initialiserHistoire } from './sections/histoire.js';
 import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
+import { initialiserMenu } from './ui/menu.js';
 
 const hero = document.querySelector('.hero');
 const canvas = document.querySelector('.hero__canvas');
@@ -76,6 +77,7 @@ initialiserCoffret({ animationsReduites });
 initialiserPerso({ animationsReduites, webgl });
 initialiserHistoire({ animationsReduites }).then(() => ScrollTrigger.refresh());
 initialiserInteractions({ animationsReduites });
+initialiserMenu({ lenis, pageSauce });
 // Quand tout est chargé (images, polices), on recalcule les positions
 window.addEventListener('load', () => ScrollTrigger.refresh());
 

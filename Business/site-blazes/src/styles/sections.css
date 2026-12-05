@@ -1527,3 +1527,189 @@
     flex-direction: column;
   }
 }
+
+/* ==================================================================
+   TÉLÉPHONE · "PÊCHE, ABRICOT, PIMENT." TIENT SUR UN SEUL ÉCRAN
+   En haut le titre, au milieu la bouteille 3D et ses fruits (la place
+   est mesurée par config/cadrages.js), en bas le texte et le prix.
+   ================================================================== */
+@media (max-aspect-ratio: 4/5) {
+  .intro,
+  .intro__contenu {
+    min-height: 0;
+    height: 100svh;
+  }
+  .intro__contenu {
+    grid-template-rows: auto 1fr auto;
+    padding: 84px var(--gouttiere) 26px;
+  }
+  .intro .surtitre {
+    margin-bottom: 14px;
+  }
+  .intro__titre {
+    font-size: clamp(2.3rem, 10.5vw, 3.4rem);
+    line-height: 1;
+  }
+  /* le titre sur 2 lignes ("PÊCHE, ABRICOT," / "PIMENT.") au lieu de 3 */
+  .intro__titre br {
+    display: none;
+  }
+  .intro__colonne {
+    grid-row: 3;
+    margin-top: 0;
+    max-width: none;
+    padding-bottom: 0;
+  }
+  .intro__texte {
+    margin-bottom: 16px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+}
+/* très petits téléphones : texte plus court en hauteur */
+@media (max-aspect-ratio: 4/5) and (max-height: 640px) {
+  .intro__titre {
+    font-size: 2.1rem;
+  }
+  .intro__texte {
+    font-size: 0.875rem;
+  }
+}
+
+/* TÉLÉPHONE · "De la plus douce à la plus forte" : plus haut, plus gros
+   (chaque ligne passe sur deux lignes : "DE LA PLUS / DOUCE"…) */
+@media (max-aspect-ratio: 4/5) {
+  .titre-gamme {
+    align-content: start;
+    padding-top: 16svh;
+  }
+  .titre-gamme__texte {
+    font-size: 17.5vw;
+    line-height: 1;
+  }
+}
+
+/* ==================================================================
+   TÉLÉPHONE · LE COFFRET RESTE À L'ÉCRAN PENDANT QU'ON CHOISIT
+   - la boîte est "sticky" : elle se colle sous l'en-tête pendant qu'on
+     fait défiler la liste des sauces en dessous → on voit chaque
+     bouteille tomber dedans ;
+   - display: contents sur le bloc texte : ses éléments deviennent des
+     cases de la grille, qu'on peut ranger dans l'ordre voulu (titre,
+     description, PUIS la boîte, PUIS la liste des sauces).
+   ================================================================== */
+@media (max-width: 900px) {
+  .coffret {
+    overflow: clip; /* "clip" (et non "hidden") : sinon sticky ne marche pas */
+    row-gap: 0;
+    padding-top: 96px;
+    padding-bottom: 96px;
+  }
+  .coffret__texte {
+    display: contents;
+  }
+  .coffret .etiquette-nouveau { order: 1; justify-self: start; margin-bottom: 18px; }
+  .coffret__titre { order: 2; }
+  .coffret__slogan { order: 3; margin: 10px 0 12px; font-size: 1.0625rem; }
+  .coffret__description { order: 4; margin-bottom: 18px; font-size: 0.9375rem; }
+  .coffret__boite {
+    order: 5;
+    position: sticky;
+    top: 62px; /* juste sous l'en-tête */
+    z-index: 3;
+    gap: 8px;
+    padding: 10px 0 12px;
+    background: var(--c-fond);
+  }
+  .coffret__consigne { order: 6; margin-top: 18px; }
+  .coffret__choix { order: 7; margin-bottom: 26px; }
+  .coffret__achat { order: 8; }
+  .boite {
+    --w: min(420px, 60vw);
+    margin: calc(var(--d) * 0.4) 0 calc(var(--d) * 0.55);
+  }
+  .pastille {
+    padding: 5px 13px 5px 5px;
+    font-size: 0.875rem;
+  }
+}
+
+/* ==================================================================
+   TÉLÉPHONE · "TA SAUCE. TON HISTOIRE." : TOUT SUR UN ÉCRAN
+   La bouteille, plus petite, se place en haut à droite, à côté du
+   titre ; le formulaire passe sur deux colonnes. (histoire.js mesure
+   la place de la bouteille : l'animation atterrit toujours pile dessus.)
+   ================================================================== */
+@media (max-width: 900px) {
+  .perso {
+    align-items: start;
+    padding-top: 78px;
+    padding-bottom: 40px;
+  }
+  .perso__scene {
+    position: absolute;
+    top: 70px;
+    right: calc(var(--gouttiere) - 8px);
+    width: 44%;
+    height: 34svh;
+  }
+  .perso__entete {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(34svh - 8px);
+    padding-right: 46%;
+  }
+  .perso__titre {
+    margin-bottom: 0;
+    font-size: clamp(2.2rem, 10.5vw, 3.4rem);
+  }
+  .perso .surtitre {
+    margin-bottom: 10px;
+    font-size: 0.625rem;
+  }
+  .perso__description {
+    margin: 10px 0 16px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .perso__formulaire {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .perso__formulaire .choix--saveurs {
+    grid-column: 1 / -1;
+  }
+  .champ input {
+    padding: 6px 0;
+    font-size: 1rem; /* 16 px minimum : sinon l'iPhone zoome en tapant */
+  }
+  .champ__libelle {
+    font-size: 0.625rem;
+  }
+  .choix legend {
+    margin-bottom: 6px;
+  }
+  .choix span {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+  }
+  .champ--photo .bouton {
+    padding: 0.7em 1.1em;
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 900px) {
+  /* les cases du formulaire peuvent rétrécir (sinon elles débordent de l'écran) */
+  .perso__formulaire {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .perso__formulaire > *,
+  .champ input {
+    min-width: 0;
+  }
+  .choix {
+    min-inline-size: 0;
+  }
+}

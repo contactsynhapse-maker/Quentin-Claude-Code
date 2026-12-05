@@ -13,6 +13,7 @@
  * Marqueurs remplacés :
  *   <!--FICHES-->  les fiches de la découverte (section "La gamme")
  *   <!--CARTES-->  les cartes de la grille "Toute la gamme"
+ *   <!--MENU-->    la liste des sauces du menu (de la plus douce à la plus forte)
  * ------------------------------------------------------------------
  */
 import { defineConfig } from 'vite';
@@ -29,6 +30,19 @@ const piquant = (n) => `
               .join('')}</span>
             <span class="piquant__texte">Piquant ${n}/5</span>
           </div>`;
+
+// Une ligne du menu : vignette, nom, saveur et jauge de piquant
+const ligneMenu = (s, i) => `
+            <li>
+              <button class="menu__sauce" type="button" data-index="${i}">
+                <img src="/bouteilles-face/${s.id}.webp" alt="" width="600" height="1100" loading="lazy" decoding="async" />
+                <span class="menu__sauce-nom">${echapper(s.nom)}</span>
+                <span class="menu__sauce-saveur">${echapper(s.saveur)}</span>
+                <span class="piquant__barres" role="img" aria-label="Piquant ${s.piquant} sur 5">${[1, 2, 3, 4, 5]
+                  .map((k) => `<i class="${k <= s.piquant ? 'on' : ''}"></i>`)
+                  .join('')}</span>
+              </button>
+            </li>`;
 
 const fiche = (s, i) => `
         <article class="fiche" data-index="${i}" style="--bandeau: ${s.couleurBandeau}">
@@ -60,7 +74,8 @@ function pluginGamme() {
     transformIndexHtml(html) {
       return html
         .replace('<!--FICHES-->', sauces.map(fiche).join(''))
-        .replace('<!--CARTES-->', sauces.map(carte).join(''));
+        .replace('<!--CARTES-->', sauces.map(carte).join(''))
+        .replace('<!--MENU-->', sauces.map(ligneMenu).join(''));
     },
   };
 }

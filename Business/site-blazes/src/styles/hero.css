@@ -62,6 +62,11 @@
 .hero__lettres {
   display: inline-block;
 }
+/* L'espace entre le E et le S : nul sur ordinateur, ouvert sur téléphone */
+.hero__trou {
+  display: inline-block;
+  width: 0;
+}
 
 /* Repère invisible posé sur la ligne de base : JavaScript lit sa
    position pour poser la bouteille exactement sur le mot. */
@@ -97,14 +102,15 @@
 
 /* ------------------------------------------------------------------
    TÉLÉPHONE (écran en hauteur) : le mot passe sur deux lignes
-   "BLA / ZES" pour rester énorme. Largeur de "BLA" ≈ 1,36 em.
+   "BLA / ZES" pour rester énorme. Largeur de "BLA" ≈ 1,36 em ; "ZE S"
+   (avec l'espace où se pose la bouteille) ≈ 1,72 em.
    ------------------------------------------------------------------ */
 @media (max-aspect-ratio: 4/5) {
   .hero {
     --sol: 64%;
   }
   .hero__mot-zone {
-    --largeur-mot: 1.36;
+    --largeur-mot: 1.72; /* largeur de "ZE S" (avec l'espace pour la bouteille) */
     --base: 0.037em; /* recalculé pour l'interligne ci-dessous */
     font-size: min((100vw - 2 * var(--gouttiere)) / var(--largeur-mot), 27svh);
   }
@@ -113,6 +119,10 @@
   }
   .hero__ligne {
     display: block;
+  }
+  /* la bouteille se pose dans cet espace : on voit les 6 lettres */
+  .hero__trou {
+    width: 0.36em;
   }
   .hero__bas {
     letter-spacing: 0.12em;
