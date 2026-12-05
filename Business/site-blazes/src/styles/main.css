@@ -13,5 +13,7 @@
 @import 'lenis/dist/lenis.css'; /* réglages recommandés par Lenis */
 
 @import './base.css';
+@import './panier.css'; /* avant sections.css : ses variantes de boutons priment */
 @import './hero.css';
 @import './sections.css';
+@import './appli.css'; /* la version téléphone (application) */

@@ -25,7 +25,7 @@ const FONDS = { 1: '#f4f1ec', 2: '#f2ece3', 3: '#f0e2d2', 4: '#ecd3be', 5: '#2a0
 const REPOS = -0.3;
 const cadrage = (L, H) => (L / H < 0.8 ? { x: 0.5, sol: 0.5, hauteur: 0.33 } : { x: 0.64, sol: 0.86, hauteur: 0.66 });
 
-export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
+export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFermeture }) {
   const page = document.querySelector('.page-sauce');
   const ecran = page.querySelector('.page-sauce__ecran');
   const fiches = [...page.querySelectorAll('.fiche')];
@@ -191,6 +191,7 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
       lenis?.start();
       document.documentElement.classList.remove('page-sauce-ouverte');
       declencheur?.focus({ preventScroll: true });
+      surFermeture?.();
     };
     if (animationsReduites) return fin();
     gsap.to(page, { clipPath: cercle(0), duration: 0.6, ease: 'expo.in', onComplete: fin });
@@ -212,5 +213,5 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis }) {
     x0 = null;
   });
 
-  return { ouvrir, preparer3D };
+  return { ouvrir, fermer, preparer3D, estOuverte: () => ouverte };
 }

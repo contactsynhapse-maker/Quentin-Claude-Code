@@ -1,0 +1,815 @@
+/* ==================================================================
+   panier.css — panier, commande, carte cadeau, notification
+   (communs aux deux versions : ordinateur ET téléphone)
+   Toujours les 3 couleurs de la charte ; les fonds de cartes sont une
+   simple transparence de l'encre (--c-voile), pas une nouvelle couleur.
+   ================================================================== */
+:root {
+  --c-voile: rgb(17 17 17 / 0.05); /* fond des cartes, champs, vignettes */
+  --rayon: 16px; /* arrondi des cartes */
+}
+
+/* ---------- Boutons : variantes ---------- */
+.bouton {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  justify-content: center;
+}
+.bouton:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+.bouton--encre {
+  background: var(--c-encre);
+  color: var(--c-fond);
+}
+.bouton--encre:hover {
+  background: #2b2b2b;
+}
+.bouton--petit {
+  padding: 0.7em 1.25em;
+  font-size: 0.75rem;
+}
+.bouton--large {
+  width: 100%;
+  padding: 1.1em 1.5em;
+  font-size: 0.875rem;
+}
+/* Ajouté : le bouton passe un instant en "confirmé" */
+.bouton.est-ajoute {
+  background: var(--c-encre);
+}
+/* Le petit "+" rond (ajout rapide) */
+.bouton--rond {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-encre);
+  color: var(--c-fond);
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.3s var(--ease-expo);
+}
+.bouton--rond:active {
+  transform: scale(0.9);
+}
+.bouton--rond.est-ajoute {
+  background: var(--c-accent);
+  transform: rotate(90deg);
+}
+
+/* ---------- Bouton panier + pastille du nombre d'articles ---------- */
+.bouton-panier {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.pastille-nombre {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  color: var(--c-fond);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pastille-nombre[hidden] {
+  display: none;
+}
+/* "rebond" à chaque ajout */
+.pastille-nombre.rebondit {
+  animation: rebond 0.5s var(--ease-expo);
+}
+@keyframes rebond {
+  0% { transform: scale(0.4); }
+  50% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* En-tête ORDINATEUR : Menu + panier côte à côte */
+.entete__actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.entete__panier {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transition: background-color 0.3s, color 0.3s;
+}
+.entete__panier:hover {
+  background: var(--c-voile);
+}
+.entete__panier .pastille-nombre {
+  top: 4px;
+  right: 2px;
+}
+.theme-sombre .entete__panier {
+  color: var(--c-fond);
+}
+.menu-ouvert .entete__panier {
+  color: var(--c-encre);
+}
+
+/* ---------- La notification "ajouté au panier" ---------- */
+.notif {
+  position: fixed;
+  z-index: 130;
+  left: 50%;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, calc(100vw - 24px));
+  padding: 10px 10px 10px 12px;
+  border-radius: 14px;
+  background: var(--c-encre);
+  color: var(--c-fond);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45);
+  transform: translate(-50%, 24px);
+  opacity: 0;
+  transition: transform 0.45s var(--ease-expo), opacity 0.3s;
+}
+.notif.est-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+.notif[hidden] {
+  display: none;
+}
+.notif img {
+  width: 26px;
+  height: 46px;
+  object-fit: contain;
+}
+.notif p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.notif p strong {
+  display: block;
+  font-weight: 600;
+}
+.notif p span {
+  color: rgb(244 241 236 / 0.65);
+}
+.notif button {
+  padding: 0.7em 1em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-fond);
+  color: var(--c-encre);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.notif__coche {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+/* ---------- Le tiroir (ordinateur) ---------- */
+.tiroir {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+}
+.tiroir[hidden] {
+  display: none;
+}
+.tiroir__voile {
+  position: absolute;
+  inset: 0;
+  background: rgb(17 17 17 / 0.4);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease-doux);
+}
+.tiroir__panneau {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100vw);
+  background: var(--c-fond);
+  box-shadow: -30px 0 60px -30px rgb(0 0 0 / 0.35);
+  transform: translateX(100%);
+  transition: transform 0.55s var(--ease-expo);
+}
+.tiroir.est-ouvert .tiroir__voile {
+  opacity: 1;
+}
+.tiroir.est-ouvert .tiroir__panneau {
+  transform: none;
+}
+.tiroir__entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 28px;
+  border-bottom: 1px solid var(--c-trait);
+}
+.tiroir__titre {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.tiroir__fermer {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-voile);
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tiroir__corps {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 28px 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiroir__voile,
+  .tiroir__panneau,
+  .notif {
+    transition: none;
+  }
+}
+
+/* ---------- Le panier ---------- */
+.panier__compte {
+  margin: 0 0 14px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-encre-doux);
+}
+.panier__lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ligne {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-trait);
+}
+.ligne__visuel {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-voile);
+}
+.ligne__visuel img {
+  height: 66px;
+  width: auto;
+}
+.ligne__visuel--coffret img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ligne__nom {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+.ligne__detail {
+  margin: 3px 0 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--c-encre-doux);
+  /* au plus 2 lignes (coffret : 4 noms de sauces) */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ligne__prix {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.ligne__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ligne__suppr {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-encre-doux);
+  cursor: pointer;
+}
+.ligne__suppr:hover {
+  color: var(--c-accent);
+}
+/* Le sélecteur de quantité − 1 + */
+.quantite {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--c-trait);
+  border-radius: 999px;
+}
+.quantite button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.quantite button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.quantite > span {
+  min-width: 18px;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Jauge "livraison offerte" */
+.offerte {
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-voile);
+}
+.offerte p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+}
+.offerte__rail {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--c-trait);
+}
+.offerte__rail span {
+  display: block;
+  height: 100%;
+  background: var(--c-accent);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease-expo);
+}
+
+/* Totaux */
+.totaux {
+  margin: 18px 0;
+}
+.totaux div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.totaux dt {
+  color: var(--c-encre-doux);
+}
+.totaux dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.totaux__total {
+  margin-top: 4px;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--c-trait);
+  font-size: 0.9375rem !important;
+}
+.totaux__total dt,
+.totaux__total dd {
+  color: var(--c-encre);
+  font-weight: 700;
+}
+.securise {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-encre-doux);
+}
+
+/* Panier vide */
+.panier-vide {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 48px 0;
+  text-align: center;
+  color: var(--c-encre-doux);
+}
+.panier-vide p {
+  margin: 0;
+}
+.panier-vide__icone {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--c-voile);
+  color: var(--c-encre);
+}
+.panier-vide__titre {
+  font-family: var(--f-display);
+  font-size: 1.6rem;
+  color: var(--c-encre);
+  text-transform: uppercase;
+}
+.panier-vide .bouton {
+  margin-top: 20px;
+}
+
+/* ---------- La commande ---------- */
+.lien-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--c-encre-doux);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.commande__bloc {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.commande__titre,
+.champ-commande__titre {
+  display: block;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.commande__resume {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.commande__resume li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+.commande__resume li span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+/* Une option (livraison, paiement) : une carte à cocher */
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--c-trait);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.25s, background-color 0.25s;
+}
+.option:has(input:checked) {
+  border-color: var(--c-encre);
+  background: var(--c-voile);
+}
+.option input {
+  accent-color: var(--c-accent);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.option__texte {
+  flex: 1;
+  display: grid;
+  font-size: 0.875rem;
+}
+.option__texte strong {
+  font-weight: 600;
+}
+.option__texte small {
+  font-size: 0.75rem;
+  color: var(--c-encre-doux);
+}
+.option__droite {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.commande__note {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--c-encre-doux);
+}
+.commande__note[hidden] {
+  display: none;
+}
+.commande__grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.commande__grille[hidden] {
+  display: none;
+}
+.champ-commande {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.champ-commande--large {
+  grid-column: 1 / -1;
+}
+.champ-commande > span {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-encre-doux);
+}
+.champ-commande input,
+.champ-commande textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--c-trait);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.55);
+  color: var(--c-encre);
+  font: inherit;
+  font-size: 16px; /* 16 px minimum : sinon l'iPhone zoome sur le champ */
+  resize: none;
+  transition: border-color 0.25s;
+}
+.champ-commande input:focus,
+.champ-commande textarea:focus {
+  outline: none;
+  border-color: var(--c-encre);
+}
+/* Après un essai d'envoi, les champs faux s'entourent de rouge */
+.est-verifie .champ-commande input:invalid {
+  border-color: var(--c-accent);
+}
+.commande__erreur {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgb(215 38 30 / 0.1);
+  color: var(--c-accent);
+  font-size: 0.8125rem;
+}
+.commande__erreur[hidden] {
+  display: none;
+}
+
+/* ---------- La confirmation ---------- */
+.merci {
+  display: grid;
+  justify-items: center;
+  padding: 24px 0;
+  text-align: center;
+}
+.merci p {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.merci .surtitre {
+  margin: 0 0 6px;
+}
+.merci__coche {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-fond);
+}
+.merci__titre {
+  margin: 0 0 14px;
+  font-family: var(--f-display);
+  font-size: 2.6rem;
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.merci__livraison {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--c-voile);
+}
+.merci__maquette {
+  font-size: 0.75rem !important;
+  color: var(--c-encre-doux);
+}
+.merci .bouton {
+  margin-top: 10px;
+}
+
+/* ---------- Pilules (choix uniques : montant, saveur…) ---------- */
+.pilules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.pilules legend {
+  width: 100%;
+}
+.pilules label {
+  cursor: pointer;
+}
+.pilules input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pilules span {
+  display: inline-block;
+  padding: 9px 16px;
+  border: 1px solid var(--c-trait);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+.pilules input:checked + span {
+  border-color: var(--c-encre);
+  background: var(--c-encre);
+  color: var(--c-fond);
+}
+.pilules input:focus-visible + span {
+  outline: 1.5px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- La carte cadeau (dessinée en CSS) ---------- */
+.carte-cadeau {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  aspect-ratio: 1.586; /* format carte bancaire */
+  width: 100%;
+  padding: 7% 8%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--c-accent);
+  color: var(--c-fond);
+  box-shadow: 0 24px 40px -24px rgb(120 20 10 / 0.6);
+}
+/* un grand piment fin en filigrane */
+.carte-cadeau::after {
+  content: '';
+  position: absolute;
+  right: -12%;
+  bottom: -30%;
+  width: 70%;
+  aspect-ratio: 1;
+  border: 1.5px solid rgb(244 241 236 / 0.22);
+  border-radius: 62% 38% 60% 40% / 55% 50% 50% 45%;
+  transform: rotate(-28deg);
+}
+.carte-cadeau__marque {
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.1rem, 6vw, 1.6rem);
+  line-height: 1;
+}
+.carte-cadeau__libelle {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.carte-cadeau__montant {
+  position: absolute;
+  right: 8%;
+  top: 8%;
+  font-family: var(--f-display);
+  font-size: clamp(2rem, 13vw, 3.6rem);
+  line-height: 1;
+}
+.carte-cadeau__montant small {
+  font-size: 0.5em;
+  margin-left: 2px;
+}
+.carte-cadeau--petite {
+  place-items: center;
+  padding: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+/* en miniature : seulement le montant, au centre */
+.carte-cadeau--petite .carte-cadeau__libelle,
+.carte-cadeau--petite .carte-cadeau__marque {
+  display: none;
+}
+.carte-cadeau--petite .carte-cadeau__montant {
+  position: static;
+  font-size: 1.05rem;
+}
+.ligne__visuel .carte-cadeau {
+  width: 56px;
+}
+.carte-form__visuel {
+  max-width: 360px;
+  margin: 4px auto 18px;
+}
+.carte-form__intro {
+  margin: 0 0 18px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--c-encre-doux);
+}
+.carte-form .bouton--large {
+  margin-top: 8px;
+}
+
+/* Tiroir ouvert : la notification "Voir le panier" n'a plus lieu d'être */
+.tiroir-ouvert .notif {
+  opacity: 0;
+  pointer-events: none;
+}

@@ -52,7 +52,7 @@ const fiche = (s, i) => `
           <p class="fiche__description">${echapper(s.description)}</p>${piquant(s.piquant)}
           <div class="fiche__achat">
             <span class="fiche__prix">${prix(s.prix)}</span>
-            <a class="bouton bouton--accent bouton--magnetique" href="${s.url}">Ajouter au panier</a>
+            <button class="bouton bouton--accent bouton--magnetique" type="button" data-ajouter="${s.id}">Ajouter au panier</button>
           </div>
         </article>`;
 

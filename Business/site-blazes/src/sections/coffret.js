@@ -7,8 +7,8 @@
  * esprit que le piment sur "FORTE") : le coffret encaisse le choc et
  * tremble (et le téléphone vibre, s'il le permet). Un clic sur une
  * fenêtre la vide.
- * (Sur la vraie boutique, le choix des 4 sauces se fait ensuite dans la
- * fiche produit Shopify : le bouton "Commander" y mène.)
+ * Le bouton "Commander le coffret" l'ajoute au panier avec les 4 sauces
+ * choisies (s'il en manque, la flèche le rappelle en tremblant).
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
@@ -17,7 +17,7 @@ import { sauces } from '../config/sauces.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function initialiserCoffret({ animationsReduites }) {
+export function initialiserCoffret({ animationsReduites, surCommande }) {
   const liste = document.querySelector('.coffret__choix');
   const fenetres = [...document.querySelectorAll('.boite__fenetre')]; // où s'affichent les bouteilles
   const zones = [...document.querySelectorAll('.boite__zone')]; // où l'on clique
@@ -93,6 +93,14 @@ export function initialiserCoffret({ animationsReduites }) {
   );
 
   rafraichir(); // le coffret commence VIDE
+
+  // Commander : coffret complet → panier ; sinon, la flèche rappelle ce qu'il manque
+  document.querySelector('.coffret__commander')?.addEventListener('click', () => {
+    const n = contenu.filter(Boolean).length;
+    if (n === 4) return surCommande?.(contenu.map((s) => s.id));
+    texteFleche.textContent = `Choisis encore ${4 - n} sauce${4 - n > 1 ? 's' : ''}`;
+    gsap.fromTo(fleche, { x: 0 }, { keyframes: { x: [-8, 7, -5, 3, 0] }, duration: 0.45, ease: 'none' });
+  });
 
   if (animationsReduites) return;
 

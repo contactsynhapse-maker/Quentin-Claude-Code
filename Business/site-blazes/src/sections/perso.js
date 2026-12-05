@@ -25,7 +25,7 @@ gsap.registerPlugin(ScrollTrigger);
 const ANGLE_FACE = -0.12;
 const ANGLE_TEXTE = Math.PI / 2 - 0.25; // panneau gauche presque de face
 
-export function initialiserPerso({ animationsReduites, webgl }) {
+export function initialiserPerso({ animationsReduites, webgl, surAjout }) {
   const section = document.querySelector('.perso');
   const form = section.querySelector('.perso__formulaire');
   const champSaveurs = form.querySelector('.choix--saveurs');
@@ -55,6 +55,17 @@ export function initialiserPerso({ animationsReduites, webgl }) {
     const s = personnalisee.saveurs[Number(form.saveur.value)];
     return { nom: form.nom.value.trim(), texte: form.texte.value.trim(), ingredients: s.ingredients, couleur: s.couleur, photo };
   };
+
+  // "Ajouter au panier" : la création telle qu'elle est dans le formulaire
+  section.querySelector('.perso__ajouter')?.addEventListener('click', () => {
+    surAjout?.({
+      nom: form.nom.value.trim(),
+      texte: form.texte.value.trim(),
+      saveur: personnalisee.saveurs[Number(form.saveur.value)].nom,
+      intensite: form.intensite.value,
+      photo: photo !== personnalisee.photoExemple,
+    });
+  });
 
   if (!webgl) {
     section.classList.add('perso--sans-3d');

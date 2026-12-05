@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- ⚠️ MAQUETTE DE DÉMARCHAGE : on interdit l'indexation par Google
          tant que le client n'a pas signé. À RETIRER à la mise en ligne. -->
@@ -20,6 +20,27 @@
     <!-- Styles liés ici (et pas en JavaScript) : la page reste mise en
          forme même si le JavaScript ne charge pas. -->
     <link rel="stylesheet" href="/src/styles/main.css" />
+
+    <!-- QUELLE VERSION ? Décidé ici, avant tout affichage (pas de "flash") :
+         - petit écran (téléphone) → version "application", sobre et rapide ;
+         - sinon → le site immersif animé.
+         On peut forcer une version avec ?version=site ou ?version=appli
+         (pratique pour tester, et lien "version immersive" sur téléphone).
+         L'écran de chargement du téléphone ne s'affiche qu'une fois par visite. -->
+    <script>
+      (function () {
+        var html = document.documentElement, forcee = null, vu = false;
+        try {
+          var v = new URLSearchParams(location.search).get('version');
+          if (v === 'site' || v === 'appli') sessionStorage.setItem('blazes-version', v);
+          forcee = sessionStorage.getItem('blazes-version');
+          vu = sessionStorage.getItem('blazes-accueil-vu') === '1';
+        } catch (e) {}
+        var petit = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 500px)').matches;
+        html.classList.add((forcee || (petit ? 'appli' : 'site')) === 'appli' ? 'mode-appli' : 'mode-site');
+        if (vu) html.classList.add('accueil-vu');
+      })();
+    </script>
   </head>
 
   <body>
@@ -37,11 +58,48 @@
       </nav>
       <!-- Le MENU : toujours accessible, il donne une vue d'ensemble du
            site sans avoir à traverser les animations -->
-      <button class="entete__menu" type="button" aria-expanded="false" aria-controls="menu">
-        <span class="entete__burger" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="entete__menu-texte">Menu</span>
-      </button>
+      <div class="entete__actions">
+        <button class="entete__menu" type="button" aria-expanded="false" aria-controls="menu">
+          <span class="entete__burger" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="entete__menu-texte">Menu</span>
+        </button>
+        <!-- Le PANIER : la pastille rouge compte les articles -->
+        <button class="entete__panier bouton-panier" type="button" data-ouvrir-panier aria-label="Panier (vide)">
+          <svg class="icone" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+          <span class="pastille-nombre" hidden>0</span>
+        </button>
+      </div>
     </header>
+
+    <!-- ============ VERSION TÉLÉPHONE (application) ============
+         Écran de chargement, en-tête (menu · logo · panier), pages et
+         barre d'onglets. Les pages sont dessinées par src/appli/appli.js.
+         Masquée sur ordinateur (CSS : .mode-site .appli). -->
+    <div class="appli">
+      <div class="ecran-accueil" aria-hidden="true">
+        <span class="ecran-accueil__logo"></span>
+        <svg class="ecran-accueil__piment" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M72 32c15 2.5 22 15 19 31-4.5 21.5-31.5 39-66.5 36.5C47 89.5 62 74.5 64.5 52c1-10 2.5-17.5 7.5-20Z"/><path d="M72 32c1.5-7.5 6.5-14 15-16.5"/><path d="M72 32c6.5-3 13-2 18 2"/><path d="M68 44c-2 16-11 30-27 42" opacity=".6"/></svg>
+        <div class="ecran-accueil__bas">
+          <p class="ecran-accueil__slogan">Fruit &amp; piment.<br />Fait main à Toulouse.</p>
+          <p class="ecran-accueil__chargement">Chargement…</p>
+          <span class="ecran-accueil__barre"><span></span></span>
+        </div>
+      </div>
+      <header class="appli-entete">
+        <button class="appli-entete__bouton appli-entete__menu" type="button" aria-expanded="false" aria-controls="menu" aria-label="Ouvrir le menu">
+          <span class="entete__burger" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <a class="appli-entete__logo" href="#/" aria-label="Blazes Hot Sauces, accueil">
+          <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" />
+        </a>
+        <button class="appli-entete__bouton bouton-panier" type="button" data-ouvrir-panier aria-label="Panier (vide)">
+          <svg class="icone" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+          <span class="pastille-nombre" hidden>0</span>
+        </button>
+      </header>
+      <div class="appli__vues" id="contenu"></div>
+      <nav class="onglets" aria-label="Navigation principale"></nav>
+    </div>
 
     <!-- ============ LE MENU (plein écran) ============
          Les sauces de la plus douce à la plus forte (un clic ouvre la
@@ -50,11 +108,11 @@
     <div class="menu" id="menu" hidden>
       <nav class="menu__contenu" aria-label="Menu du site">
         <ul class="menu__rubriques">
-          <li><a href="#toute-la-gamme" data-saut>Les sauces</a></li>
-          <li><a href="#coffret" data-saut>Le coffret <span class="menu__badge">Nouveau</span></a></li>
-          <li><a href="#personnaliser" data-saut>Ta sauce perso</a></li>
-          <li><a href="https://blazeshotsauces.com/products/carte-cadeaux-blazes-hot-sauces">Carte cadeau</a></li>
-          <li><a href="#contact" data-saut>Contact</a></li>
+          <li><a href="#toute-la-gamme" data-saut data-route="boutique">Les sauces</a></li>
+          <li><a href="#coffret" data-saut data-route="coffret">Le coffret <span class="menu__badge">Nouveau</span></a></li>
+          <li><a href="#personnaliser" data-saut data-route="perso">Ta sauce perso</a></li>
+          <li><a href="#carte-cadeau" data-saut data-route="carte-cadeau">Carte cadeau</a></li>
+          <li><a href="#contact" data-saut data-route="contact">Contact</a></li>
         </ul>
         <div class="menu__gamme">
           <p class="menu__surtitre">Les 12 sauces <span>· de la plus douce à la plus forte</span></p>
@@ -128,7 +186,7 @@
             </p>
             <div class="fiche__achat revele">
               <span class="fiche__prix">9,90 €</span>
-              <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/everything-toulouse">Ajouter au panier</a>
+              <button class="bouton bouton--accent bouton--magnetique" type="button" data-ajouter="everything-toulouse">Ajouter au panier</button>
             </div>
           </div>
         </div>
@@ -142,7 +200,7 @@
           <span class="titre-gamme__ligne">De la plus douce</span>
           <span class="titre-gamme__ligne">à la plus <span class="titre-gamme__forte">forte<span class="titre-gamme__point">.</span></span></span>
         </h2>
-        <img class="titre-gamme__piment" src="/src/assets/ingredients/piment-long-1.webp" alt="" aria-hidden="true" />
+        <img class="titre-gamme__piment" src="/src/assets/ingredients/piment-long-1.webp" alt="" aria-hidden="true" loading="lazy" />
         <div class="titre-gamme__eclats" aria-hidden="true"></div>
       </section>
 
@@ -167,7 +225,7 @@
           <ul class="coffret__choix" aria-label="Choisir les sauces du coffret"></ul>
           <div class="coffret__achat revele">
             <span class="fiche__prix">37,90 €</span>
-            <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/coffret-the-french-ones-4-sauces-piquantes-au-choix">Commander le coffret</a>
+            <button class="bouton bouton--accent bouton--magnetique coffret__commander" type="button">Commander le coffret</button>
           </div>
         </div>
         <div class="coffret__boite" aria-live="polite">
@@ -262,7 +320,7 @@
           </form>
           <div class="fiche__achat">
             <span class="fiche__prix">17,90 €</span>
-            <a class="bouton bouton--accent bouton--magnetique" href="https://blazeshotsauces.com/products/sauce-personnalisable-artisanale">Créer ma sauce</a>
+            <button class="bouton bouton--accent bouton--magnetique perso__ajouter" type="button">Ajouter au panier</button>
           </div>
         </div>
       </section>
@@ -305,10 +363,10 @@
         </div>
         <nav class="pied__colonne" aria-label="Boutique">
           <p class="pied__titre">Boutique</p>
-          <a href="https://blazeshotsauces.com/collections/all">Toutes les sauces</a>
-          <a href="https://blazeshotsauces.com/products/coffret-the-french-ones-4-sauces-piquantes-au-choix">Coffret The French Ones</a>
-          <a href="https://blazeshotsauces.com/products/sauce-personnalisable-artisanale">Sauce personnalisée</a>
-          <a href="https://blazeshotsauces.com/products/carte-cadeaux-blazes-hot-sauces">Carte cadeau</a>
+          <a href="#toute-la-gamme">Toutes les sauces</a>
+          <a href="#coffret">Coffret The French Ones</a>
+          <a href="#personnaliser">Sauce personnalisée</a>
+          <a href="#carte-cadeau" data-ouvrir-carte>Carte cadeau</a>
         </nav>
         <nav class="pied__colonne" aria-label="Animations">
           <p class="pied__titre">Animations</p>
@@ -329,8 +387,23 @@
       <div class="pied__bas">
         <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse</p>
         <p>Maquette de démonstration, non officielle.</p>
+        <!-- sur téléphone (si l'on a choisi la version immersive) : retour à l'appli -->
+        <p class="mobile-seulement"><a href="?version=appli">Revenir à la version application</a></p>
       </div>
     </footer>
+
+    <!-- ============ LE PANIER (ordinateur) : tiroir à droite ============
+         Sur téléphone, le panier est une page de l'application. -->
+    <aside class="tiroir" hidden>
+      <div class="tiroir__voile" data-fermer></div>
+      <div class="tiroir__panneau" role="dialog" aria-modal="true" aria-labelledby="tiroir-titre">
+        <div class="tiroir__entete">
+          <h2 class="tiroir__titre" id="tiroir-titre">Ton panier</h2>
+          <button class="tiroir__fermer" type="button" data-fermer aria-label="Fermer le panier">×</button>
+        </div>
+        <div class="tiroir__corps"></div>
+      </div>
+    </aside>
 
     <!-- Bouton "retour en haut", toujours accessible une fois le hero passé -->
     <a class="retour-haut" href="#accueil" aria-label="Retour en haut de la page"><span aria-hidden="true">↑</span></a>

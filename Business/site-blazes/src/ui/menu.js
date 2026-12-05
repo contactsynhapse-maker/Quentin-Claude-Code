@@ -10,18 +10,30 @@
  *    un clic nous y amène INSTANTANÉMENT (saut sans défilement : on ne
  *    fait pas rejouer en accéléré toutes les animations traversées).
  *
+ * Version téléphone (application) : les rubriques ouvrent les PAGES de
+ * l'application (fonction `naviguer`) au lieu de sauter dans la page.
+ *
  * Accessibilité : Échap ferme, le focus va dans le menu à l'ouverture et
  * revient sur le bouton à la fermeture, aria-expanded indique l'état.
  * ------------------------------------------------------------------
  */
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-export function initialiserMenu({ lenis, pageSauce }) {
-  const bouton = document.querySelector('.entete__menu');
-  const texte = bouton.querySelector('.entete__menu-texte');
+export function initialiserMenu({ lenis, pageSauce, naviguer }) {
+  // Tous les boutons qui ouvrent le menu (en-tête ordinateur ET téléphone)
+  const boutons = [...document.querySelectorAll('[aria-controls="menu"]')];
   const menu = document.querySelector('.menu');
+  let bouton = boutons[0];
   let ouvert = false;
   let minuterie = null;
+
+  // Le libellé "Menu" / "Fermer" (seulement sur le bouton qui en a un)
+  const libeller = (t) => boutons.forEach((b) => {
+    const l = b.querySelector('.entete__menu-texte');
+    if (l) l.textContent = t;
+    b.setAttribute('aria-expanded', String(t === 'Fermer'));
+    if (!l) b.setAttribute('aria-label', t === 'Fermer' ? 'Fermer le menu' : 'Ouvrir le menu');
+  });
 
   function ouvrir() {
     if (ouvert) return;
@@ -31,8 +43,7 @@ export function initialiserMenu({ lenis, pageSauce }) {
     // une image plus tard : la transition CSS part bien de l'état fermé
     requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('est-ouvert')));
     document.documentElement.classList.add('menu-ouvert');
-    bouton.setAttribute('aria-expanded', 'true');
-    texte.textContent = 'Fermer';
+    libeller('Fermer');
     lenis?.stop(); // le site derrière ne défile plus
     menu.querySelector('a, button')?.focus({ preventScroll: true });
   }
@@ -42,14 +53,18 @@ export function initialiserMenu({ lenis, pageSauce }) {
     ouvert = false;
     menu.classList.remove('est-ouvert');
     document.documentElement.classList.remove('menu-ouvert');
-    bouton.setAttribute('aria-expanded', 'false');
-    texte.textContent = 'Menu';
+    libeller('Menu');
     lenis?.start();
     minuterie = setTimeout(() => (menu.hidden = true), 450); // après la transition
     if (rendreFocus) bouton.focus({ preventScroll: true });
   }
 
-  bouton.addEventListener('click', () => (ouvert ? fermer() : ouvrir()));
+  boutons.forEach((b) =>
+    b.addEventListener('click', () => {
+      bouton = b; // c'est lui qui récupérera le focus à la fermeture
+      ouvert ? fermer() : ouvrir();
+    })
+  );
   document.addEventListener('keydown', (e) => e.key === 'Escape' && ouvert && fermer());
 
   /* ---------- Le saut instantané vers une rubrique ---------- */
@@ -75,6 +90,9 @@ export function initialiserMenu({ lenis, pageSauce }) {
     a.addEventListener('click', (e) => {
       e.preventDefault();
       fermer({ rendreFocus: false });
+      // Une rubrique peut être prise en charge autrement (pages de
+      // l'application, tiroir de la carte cadeau…)
+      if (naviguer?.(a.dataset.route)) return;
       sauter(a.getAttribute('href'));
     })
   );
@@ -86,4 +104,6 @@ export function initialiserMenu({ lenis, pageSauce }) {
       pageSauce.ouvrir(Number(b.dataset.index), null);
     })
   );
+
+  return { sauter, fermer };
 }
