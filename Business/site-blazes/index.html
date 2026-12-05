@@ -268,22 +268,18 @@
 
       <!-- ============ SECTION 6 · LA SAUCE PERSONNALISÉE ============ -->
       <section class="perso" id="personnaliser" aria-labelledby="perso-titre">
-        <!-- L'HISTOIRE : calque posé sur la section (épinglée pendant
-             l'animation). La vidéo du couple défile au scroll, puis on
-             dézoome… et on atterrit sur la bouteille 3D de la section. -->
-        <div class="histoire" aria-hidden="true">
-          <canvas class="histoire__plein"></canvas>
-          <div class="histoire__scene">
-            <img class="histoire__bouteille" src="/histoire/bouteille-perso.webp" alt="" width="900" height="1650" loading="lazy" decoding="async" />
-            <div class="histoire__photo"><canvas class="histoire__canvas"></canvas></div>
-          </div>
-          <p class="histoire__texte histoire__texte--1">
-            <span class="surtitre">Sauce personnalisée</span>
-            <span class="histoire__accroche">Chaque sauce<br />a son histoire.</span>
-          </p>
-          <p class="histoire__texte histoire__texte--2"><span class="histoire__accroche">Et si la prochaine,<br />c'était la tienne&nbsp;?</span></p>
-        </div>
         <div class="perso__scene">
+          <!-- Petites photos autour de la bouteille : "ta photo, ton
+               histoire" → on comprend tout de suite l'idée. (Photos
+               d'exemple : à remplacer par de vraies photos de clients.) -->
+          <figure class="perso__polaroid perso__polaroid--1" aria-hidden="true">
+            <img src="/perso/photo-1.webp" alt="" width="520" height="650" loading="lazy" decoding="async" />
+            <figcaption>Léa &amp; Tom</figcaption>
+          </figure>
+          <figure class="perso__polaroid perso__polaroid--2" aria-hidden="true">
+            <img src="/perso/photo-2.webp" alt="" width="520" height="650" loading="lazy" decoding="async" />
+            <figcaption>14 juin 2026</figcaption>
+          </figure>
           <canvas class="perso__canvas" aria-hidden="true"></canvas>
         </div>
         <div class="perso__texte">
@@ -386,7 +382,7 @@
       <p class="pied__mot" aria-hidden="true">Blazes</p>
       <div class="pied__bas">
         <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse</p>
-        <p>Maquette de démonstration, non officielle.</p>
+        <p>Maquette de démonstration, non officielle. <span class="version"><!--VERSION--></span></p>
         <!-- Accessibilité : couper les animations (choix retenu, voir site.js) -->
         <label class="interrupteur ordi-seulement">
           <input type="checkbox" role="switch" data-reduire-animations />

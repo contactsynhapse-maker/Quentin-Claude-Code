@@ -32,14 +32,19 @@ export const visuelCarte = (montant = 50, petit = false) => `
 /* ================================================================
    1. LE PANIER
    ================================================================ */
-export function vuePanier(el, { versCommande, versBoutique }) {
+// versArticle(ligne) (facultatif) : toucher la photo ou le nom d'un
+// article ramène à sa page (« ah oui, c'est celle-là ! »)
+export function vuePanier(el, { versCommande, versBoutique, versArticle }) {
   function ligneHTML(l) {
     const img = imageLigne(l);
+    const visuel = img ? `<img src="${img}" alt="" loading="lazy" decoding="async" />` : visuelCarte(l.prix, true);
+    // Avec versArticle : la photo et le nom deviennent des boutons
+    const voir = versArticle ? ` data-action="voir" role="button" tabindex="0" aria-label="Revoir ${echapper(l.nom)}"` : '';
     return `
       <li class="ligne" data-cle="${echapper(l.cle)}">
-        <div class="ligne__visuel ligne__visuel--${l.type}">${img ? `<img src="${img}" alt="" loading="lazy" decoding="async" />` : visuelCarte(l.prix, true)}</div>
+        <div class="ligne__visuel ligne__visuel--${l.type}"${voir}>${visuel}</div>
         <div class="ligne__infos">
-          <p class="ligne__nom">${echapper(l.nom)}</p>
+          <p class="ligne__nom"${voir ? ' data-action="voir"' : ''}>${echapper(l.nom)}</p>
           <p class="ligne__detail">${echapper(l.detail)}</p>
           <p class="ligne__prix">${prix(l.prix * l.qte)}</p>
         </div>
@@ -108,6 +113,11 @@ export function vuePanier(el, { versCommande, versBoutique }) {
     if (a === 'suppr') panier.retirer(cle);
     if (a === 'commander') versCommande();
     if (a === 'boutique') versBoutique();
+    if (a === 'voir') versArticle?.(panier.lignes.find((l) => l.cle === cle));
+  });
+  // Au clavier : Entrée sur la photo = un clic
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.matches('[data-action="voir"]')) e.target.click();
   });
 
   dessiner();

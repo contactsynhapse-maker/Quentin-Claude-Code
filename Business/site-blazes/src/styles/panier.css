@@ -813,3 +813,27 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* Photo et nom d'un article du panier : cliquables (retour à sa page) */
+.ligne [data-action='voir'] {
+  cursor: pointer;
+}
+.ligne p[data-action='voir'] {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.ligne p[data-action='voir']:hover {
+  text-decoration-color: currentColor;
+}
+.ligne__visuel[data-action='voir'] {
+  transition: transform 0.2s;
+}
+.ligne__visuel[data-action='voir']:active {
+  transform: scale(0.95);
+}
+.ligne__visuel[data-action='voir']:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}

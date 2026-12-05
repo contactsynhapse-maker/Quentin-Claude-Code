@@ -220,32 +220,45 @@
   height: var(--bas);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--c-encre);
-  color: rgb(244 241 236 / 0.5);
+  /* onglets inactifs : blanc cassé bien lisible (avant : 50 % → gris,
+     le trait fin paraissait flou) */
+  color: rgb(244 241 236 / 0.8);
+}
+/* Icônes de la barre : un peu plus grandes et un trait plus épais
+   (1,9 au lieu de 1,6) → nettes et franches sur le fond noir */
+.onglets .icone {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.9;
+  shape-rendering: geometricPrecision;
 }
 .onglets a {
   position: relative;
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 5px;
-  font-size: 0.5625rem;
+  gap: 6px;
+  font-size: 0.625rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   transition: color 0.25s;
   -webkit-tap-highlight-color: transparent;
 }
 .onglets a[aria-current='page'] {
-  color: var(--c-fond);
+  color: #fff;
+}
+.onglets a[aria-current='page'] .icone {
+  stroke-width: 2.1;
 }
 /* l'onglet actif : un petit trait rouge au-dessus */
 .onglets a[aria-current='page']::before {
   content: '';
   position: absolute;
   top: 0;
-  width: 22px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
+  width: 26px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
   background: var(--c-accent);
 }
 
@@ -794,25 +807,28 @@
   width: 225%;
   max-width: none;
 }
+/* La chute : la bouteille ACCÉLÈRE (comme un vrai objet qui tombe) et
+   s'arrête net au fond. Pas de rebond : c'est la boîte qui encaisse. */
 .c-boite__fenetre img.tombe {
-  animation: tombe 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  animation: tombe 0.32s cubic-bezier(0.5, 0, 0.9, 0.5) both;
 }
 @keyframes tombe {
-  from { transform: translateY(-70%); opacity: 0; }
-  40% { opacity: 1; }
+  from { transform: translateY(-80%); opacity: 0; }
+  35% { opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
 }
-/* Le choc : la boîte s'enfonce puis tremble (déclenché en JS) */
+/* Le choc : lancé PILE à l'arrivée (fin de la chute, en JS) → la boîte
+   s'enfonce tout de suite, puis tremble brièvement */
 .c-boite.secoue {
-  animation: choc 0.5s var(--ease-doux);
+  animation: choc 0.4s ease-out;
   transform-origin: 50% 100%;
 }
 @keyframes choc {
-  0% { transform: translateY(0) scaleY(1); }
-  12% { transform: translateY(5px) scaleY(0.97); }
-  28% { transform: translateX(-6px); }
-  44% { transform: translateX(5px); }
-  60% { transform: translateX(-3px); }
-  76% { transform: translateX(2px); }
+  0% { transform: none; }
+  14% { transform: translateY(4px) scaleY(0.975); }
+  34% { transform: translateX(-5px); }
+  54% { transform: translateX(4px); }
+  76% { transform: translateX(-2px); }
   100% { transform: none; }
 }
 .c-boite__facade {

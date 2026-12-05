@@ -11,7 +11,7 @@ import { vuePanier, vueCommande, vueConfirmation, vueCarteCadeau } from './vues.
 
 const TITRES = { panier: 'Ton panier', commande: 'Commande', merci: 'Merci !', carte: 'Carte cadeau' };
 
-export function creerTiroir({ lenis, versBoutique, notifier }) {
+export function creerTiroir({ lenis, versBoutique, versArticle, notifier }) {
   const tiroir = document.querySelector('.tiroir');
   const titre = tiroir.querySelector('.tiroir__titre');
   const corps = tiroir.querySelector('.tiroir__corps');
@@ -33,6 +33,7 @@ export function creerTiroir({ lenis, versBoutique, notifier }) {
       desabonner = vuePanier(zone, {
         versCommande: () => afficher('commande'),
         versBoutique: () => { fermer(); versBoutique(); },
+        versArticle: versArticle && ((l) => { if (l.type !== 'carte') fermer(); versArticle(l, afficher); }),
       });
     if (ecran === 'commande') vueCommande(zone, { retour: () => afficher('panier'), confirmer: (c) => afficher('merci', c) });
     if (ecran === 'merci') vueConfirmation(zone, donnees, { continuer: fermer });

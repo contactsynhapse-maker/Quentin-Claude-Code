@@ -207,7 +207,7 @@ function pageContact(el) {
 // Bas de page commun
 const piedAppli = () => `
   <footer class="pied-appli">
-    <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse<br />Maquette de démonstration, non officielle.</p>
+    <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse<br />Maquette de démonstration, non officielle.<br /><span class="version">${__VERSION__}</span></p>
   </footer>`;
 
 /* ================================================================
@@ -266,7 +266,12 @@ export function lancerAppli({ animationsReduites, webgl }) {
       titre: 'Ton panier',
       monter: (el) => {
         el.innerHTML = '<header class="page-entete"><h1 class="page-titre">Ton panier</h1></header><div></div>';
-        vuePanier(el.children[1], { versCommande: () => aller('commande'), versBoutique: () => aller('boutique') });
+        vuePanier(el.children[1], {
+          versCommande: () => aller('commande'),
+          versBoutique: () => aller('boutique'),
+          // Chaque article ramène à sa page
+          versArticle: (l) => aller({ sauce: `sauce/${l.id}`, coffret: 'coffret', perso: 'perso', carte: 'carte-cadeau' }[l.type]),
+        });
       },
     },
     // Ces deux pages sont redessinées à CHAQUE visite (formulaire neuf)

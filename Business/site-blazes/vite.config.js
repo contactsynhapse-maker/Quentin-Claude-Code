@@ -17,6 +17,7 @@
  * ------------------------------------------------------------------
  */
 import { defineConfig } from 'vite';
+import { execSync } from 'node:child_process';
 import { sauces } from './src/config/sauces.js';
 
 const prix = (p) => p.toFixed(2).replace('.', ',') + ' €';
@@ -68,6 +69,21 @@ const carte = (s) => `
           </button>
         </li>`;
 
+// Étiquette de VERSION (en bas du site) : la date et le numéro du dernier
+// commit. Elle change à chaque mise à jour → on voit tout de suite si
+// l'ordinateur affiche bien la dernière version.
+function version() {
+  let commit = '';
+  try {
+    commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    /* pas de git (hébergeur) : la date suffit */
+  }
+  const date = new Date().toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  return `Version du ${date}${commit ? ` · ${commit}` : ''}`;
+}
+const VERSION = version();
+
 function pluginGamme() {
   return {
     name: 'blazes-gamme',
@@ -75,11 +91,17 @@ function pluginGamme() {
       return html
         .replace('<!--FICHES-->', sauces.map(fiche).join(''))
         .replace('<!--CARTES-->', sauces.map(carte).join(''))
-        .replace('<!--MENU-->', sauces.map(ligneMenu).join(''));
+        .replace('<!--MENU-->', sauces.map(ligneMenu).join(''))
+        .replace('<!--VERSION-->', VERSION);
     },
   };
 }
 
 export default defineConfig({
   plugins: [pluginGamme()],
+  // __VERSION__ dans le JavaScript (pied de page de la version téléphone)
+  define: { __VERSION__: JSON.stringify(VERSION) },
+  // "npm run final" (vite preview) : le navigateur redemande toujours la
+  // page au serveur → jamais d'ancienne version gardée en mémoire
+  preview: { headers: { 'Cache-Control': 'no-cache' } },
 });

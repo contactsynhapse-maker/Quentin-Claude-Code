@@ -481,3 +481,11 @@ body {
 html.animations-reduites {
   scroll-behavior: auto;
 }
+
+/* Étiquette de version (pied de page) : discrète, pour vérifier les mises à jour */
+.version {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.6875rem;
+  opacity: 0.6;
+}

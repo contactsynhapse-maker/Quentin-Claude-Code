@@ -21,7 +21,6 @@ import { initialiserTitreGamme } from './sections/titreGamme.js';
 import { initialiserPageSauce } from './sections/pageSauce.js';
 import { initialiserGrille } from './sections/grille.js';
 import { initialiserCoffret } from './sections/coffret.js';
-import { initialiserHistoire } from './sections/histoire.js';
 import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
 import { initialiserMenu } from './ui/menu.js';
@@ -76,7 +75,18 @@ export function lancerSite({ animationsReduites, webgl }) {
       tiroir.ouvrir('panier');
     },
   });
-  tiroir = creerTiroir({ lenis, versBoutique, notifier });
+  tiroir = creerTiroir({
+    lenis,
+    versBoutique,
+    notifier,
+    // Clic sur un article du panier : on le retrouve sur le site
+    versArticle: (l, afficher) => {
+      if (l.type === 'sauce') pageSauce.ouvrir(sauces.findIndex((s) => s.id === l.id), null);
+      if (l.type === 'coffret') menu?.sauter('#coffret');
+      if (l.type === 'perso') menu?.sauter('#personnaliser');
+      if (l.type === 'carte') afficher('carte');
+    },
+  });
 
   initialiserCoffret({
     animationsReduites,
@@ -93,7 +103,6 @@ export function lancerSite({ animationsReduites, webgl }) {
       notifier({ nom: personnalisee.nom, image: '/histoire/bouteille-perso.webp' });
     },
   });
-  initialiserHistoire({ animationsReduites }).then(() => ScrollTrigger.refresh());
   initialiserInteractions({ animationsReduites });
   menu = initialiserMenu({
     lenis,

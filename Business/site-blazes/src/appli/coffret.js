@@ -9,7 +9,8 @@
  * manque des sauces, et dit combien.
  *
  * Quand une bouteille tombe dans sa fenêtre, le coffret encaisse le choc
- * (il s'enfonce et tremble un instant, comme sur ordinateur, en CSS).
+ * (il s'enfonce et tremble un instant, en CSS) PILE au moment où elle
+ * touche le fond : le tremblement part de la fin de la chute.
  *
  * Le coffret est en 2D (une seule image de façade, fenêtres
  * transparentes, bouteilles derrière) : beaucoup plus léger que la
@@ -72,17 +73,18 @@ export function monterCoffret(el, { notifier }) {
   const etat = el.querySelector('.c-etat');
   const bouton = el.querySelector('[data-commander]');
 
-  // Le choc : on relance l'animation CSS "secoue" à la fin de la chute
+  // Les bouteilles vues de face sont chargées d'avance : sans ça, la
+  // première chute démarre avant que l'image soit prête (décalage)
+  sauces.forEach((s) => (new Image().src = `/bouteilles-face/${s.id}.webp`));
+
+  // Le choc : relancé à l'instant exact où la chute se termine
+  // (événement "animationend" de la bouteille), pas après un délai fixe
   const boite = el.querySelector('.c-boite');
-  let minuterie;
   function secouer() {
-    clearTimeout(minuterie);
     boite.classList.remove('secoue');
-    minuterie = setTimeout(() => {
-      void boite.offsetWidth; // (force le navigateur à repartir de zéro)
-      boite.classList.add('secoue');
-      navigator.vibrate?.(30);
-    }, 330);
+    void boite.offsetWidth; // (force le navigateur à repartir de zéro)
+    boite.classList.add('secoue');
+    navigator.vibrate?.(25);
   }
 
   function rafraichir(nouvelle = -1) {
@@ -96,7 +98,7 @@ export function monterCoffret(el, { notifier }) {
       }
       if (f.dataset.id !== id || k === nouvelle) {
         f.innerHTML = `<img src="/bouteilles-face/${id}.webp" alt="" class="${k === nouvelle ? 'tombe' : ''}" />`;
-        if (k === nouvelle) secouer();
+        if (k === nouvelle) f.firstChild.addEventListener('animationend', secouer, { once: true });
       }
       zones[k].setAttribute('aria-label', `Emplacement ${k + 1} : ${parId(id).nom} (toucher pour retirer)`);
     });

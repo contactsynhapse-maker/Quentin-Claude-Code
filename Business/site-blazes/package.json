@@ -13,7 +13,7 @@
     "rendus": "node scripts/rendre-bouteilles.mjs",
     "fruits": "node scripts/detourer-fruits.mjs",
     "maj": "pkill -f \"site-blazes/node_modules/.bin/[v]ite\"; sleep 1; git pull && npm install --no-audit --no-fund && vite --host",
-    "final": "pkill -f \"site-blazes/node_modules/.bin/[v]ite\"; sleep 1; git pull && npm install --no-audit --no-fund && vite build && vite preview --host",
+    "final": "pkill -f \"site-blazes/node_modules/.bin/[v]ite\"; pkill -f \"[v]ite preview\"; sleep 1; git pull && npm install --no-audit --no-fund && vite build && vite preview --host --port 4173 --strictPort",
     "coffret": "node scripts/preparer-coffret.mjs",
     "video": "node scripts/preparer-video.mjs",
     "histoire": "node scripts/rendre-histoire.mjs"

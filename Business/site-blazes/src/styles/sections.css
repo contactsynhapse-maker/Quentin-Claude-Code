@@ -1334,6 +1334,53 @@
 .perso--sans-3d .perso__scene {
   display: none;
 }
+/* Les polaroïds autour de la bouteille (derrière elle : le canvas 3D,
+   transparent, est posé par-dessus) */
+.perso__polaroid {
+  position: absolute;
+  z-index: 0;
+  width: clamp(130px, 13vw, 210px);
+  margin: 0;
+  padding: 8px 8px 0;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 18px 40px -18px rgb(17 17 17 / 0.45), 0 2px 6px rgb(17 17 17 / 0.08);
+  transform: rotate(var(--r));
+}
+.perso__polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.perso__polaroid figcaption {
+  padding: 9px 2px 11px;
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-align: center;
+  color: var(--c-encre);
+}
+.perso__polaroid--1 {
+  --r: -8deg;
+  top: 10%;
+  left: 2%;
+}
+.perso__polaroid--2 {
+  --r: 6deg;
+  top: 44%;
+  right: 1%;
+}
+.perso__canvas {
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .perso__polaroid {
+    display: none;
+  }
+}
 .perso__titre {
   margin: 0 0 22px;
   font-family: var(--f-display);

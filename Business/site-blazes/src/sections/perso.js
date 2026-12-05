@@ -40,7 +40,8 @@ export function initialiserPerso({ animationsReduites, webgl, surAjout }) {
   // Photo choisie par le visiteur (sinon : la photo d'exemple)
   let photo = personnalisee.photoExemple;
   // "Révélation" : la fin de l'animation de l'histoire (histoire.js)
-  let revele = false;
+  // (sans le calque de l'histoire, archivé : révélé tout de suite)
+  let revele = !section.querySelector('.histoire');
   const attente = [];
   section.addEventListener('histoire:fin', () => { revele = true; attente.splice(0).forEach((f) => f()); });
   // Pendant la vidéo, la bouteille 3D est cachée (opacité 0) : inutile de
@@ -66,6 +67,21 @@ export function initialiserPerso({ animationsReduites, webgl, surAjout }) {
       photo: photo !== personnalisee.photoExemple,
     });
   });
+
+  // Les polaroïds arrivent en douceur quand la section apparaît
+  // (tombent un peu en tournant, comme posés sur la table)
+  const polas = section.querySelectorAll('.perso__polaroid');
+  if (polas.length && !animationsReduites) {
+    gsap.from(polas, {
+      y: 60,
+      rotation: (k) => (k ? 16 : -18),
+      opacity: 0,
+      duration: 1.1,
+      ease: 'power3.out',
+      stagger: 0.18,
+      scrollTrigger: { trigger: section, start: 'top 60%', toggleActions: 'play none none reverse' },
+    });
+  }
 
   if (!webgl) {
     section.classList.add('perso--sans-3d');
