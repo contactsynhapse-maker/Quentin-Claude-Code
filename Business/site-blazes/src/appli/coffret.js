@@ -8,6 +8,9 @@
  * En bas, une barre d'achat fixe : le bouton reste grisé tant qu'il
  * manque des sauces, et dit combien.
  *
+ * Quand une bouteille tombe dans sa fenêtre, le coffret encaisse le choc
+ * (il s'enfonce et tremble un instant, comme sur ordinateur, en CSS).
+ *
  * Le coffret est en 2D (une seule image de façade, fenêtres
  * transparentes, bouteilles derrière) : beaucoup plus léger que la
  * boîte en 3D de l'ordinateur, et tout aussi lisible sur un petit écran.
@@ -69,6 +72,19 @@ export function monterCoffret(el, { notifier }) {
   const etat = el.querySelector('.c-etat');
   const bouton = el.querySelector('[data-commander]');
 
+  // Le choc : on relance l'animation CSS "secoue" à la fin de la chute
+  const boite = el.querySelector('.c-boite');
+  let minuterie;
+  function secouer() {
+    clearTimeout(minuterie);
+    boite.classList.remove('secoue');
+    minuterie = setTimeout(() => {
+      void boite.offsetWidth; // (force le navigateur à repartir de zéro)
+      boite.classList.add('secoue');
+      navigator.vibrate?.(30);
+    }, 330);
+  }
+
   function rafraichir(nouvelle = -1) {
     const n = choix.length;
     fenetres.forEach((f, k) => {
@@ -80,6 +96,7 @@ export function monterCoffret(el, { notifier }) {
       }
       if (f.dataset.id !== id || k === nouvelle) {
         f.innerHTML = `<img src="/bouteilles-face/${id}.webp" alt="" class="${k === nouvelle ? 'tombe' : ''}" />`;
+        if (k === nouvelle) secouer();
       }
       zones[k].setAttribute('aria-label', `Emplacement ${k + 1} : ${parId(id).nom} (toucher pour retirer)`);
     });
@@ -103,7 +120,6 @@ export function monterCoffret(el, { notifier }) {
     const id = b.closest('.c-ligne').dataset.id;
     if (b.dataset.action === 'plus' && choix.length < PLACES) {
       choix.push(id);
-      navigator.vibrate?.(15);
       rafraichir(choix.length - 1);
     }
     if (b.dataset.action === 'moins') {

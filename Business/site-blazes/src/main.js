@@ -20,8 +20,20 @@ import './core/perf.js'; // en premier : détecte la puissance de l'appareil (da
 
 const modeAppli = document.documentElement.classList.contains('mode-appli');
 
-// L'utilisateur a-t-il demandé moins d'animations (réglage système) ?
-const animationsReduites = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// L'utilisateur a-t-il demandé moins d'animations ? Deux façons :
+//  - le réglage de son système (accessibilité de l'ordinateur) ;
+//  - l'interrupteur "Réduire les animations" en bas du site (retenu
+//    dans le navigateur grâce à localStorage).
+function choixVisiteur() {
+  try {
+    return localStorage.getItem('blazes-animations') === 'reduites';
+  } catch {
+    return false; // navigation privée stricte : on ignore
+  }
+}
+const animationsReduites = matchMedia('(prefers-reduced-motion: reduce)').matches || choixVisiteur();
+// Classe sur <html> : le CSS coupe ses propres animations (voir base.css)
+if (animationsReduites) document.documentElement.classList.add('animations-reduites');
 
 function webglDisponible() {
   try {

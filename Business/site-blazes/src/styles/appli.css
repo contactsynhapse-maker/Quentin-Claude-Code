@@ -393,7 +393,7 @@
 .collection {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -410,28 +410,37 @@
   text-transform: uppercase;
 }
 .collection__rond {
-  display: grid;
-  place-items: center;
-  width: 100%;
+  position: relative;
+  display: block;
+  width: min(100%, 68px); /* plus petits : la page respire */
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
   background: var(--c-voile);
 }
+/* Le produit ENTIER, centré dans le rond (positionné en absolu : sa
+   taille en % se calcule bien sur le rond) */
 .collection__rond img {
-  width: auto;
-  height: 76%;
-  margin-top: 10%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform: translate(-50%, -50%);
 }
-.collection__rond--photo img {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  object-fit: cover;
+.collection__bouteille {
+  width: auto;
+  height: 82%;
+}
+.collection__coffret {
+  width: 80%;
+  height: auto;
 }
 .collection__rond--carte .carte-cadeau {
-  width: 72%;
-  transform: rotate(-12deg);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60%;
+  transform: translate(-50%, -50%) rotate(-12deg);
 }
 
 /* Bannières */
@@ -688,6 +697,10 @@
   aspect-ratio: 1;
   object-fit: cover;
 }
+.duo__carte .duo__coffret {
+  object-fit: contain;
+  padding: 18px 12px;
+}
 .duo__carte img[src*='bouteille-perso'] {
   object-fit: contain;
   padding: 10px 0 0;
@@ -788,6 +801,20 @@
   from { transform: translateY(-70%); opacity: 0; }
   40% { opacity: 1; }
 }
+/* Le choc : la boîte s'enfonce puis tremble (déclenché en JS) */
+.c-boite.secoue {
+  animation: choc 0.5s var(--ease-doux);
+  transform-origin: 50% 100%;
+}
+@keyframes choc {
+  0% { transform: translateY(0) scaleY(1); }
+  12% { transform: translateY(5px) scaleY(0.97); }
+  28% { transform: translateX(-6px); }
+  44% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  76% { transform: translateX(2px); }
+  100% { transform: none; }
+}
 .c-boite__facade {
   position: absolute;
   inset: 0;
@@ -855,14 +882,18 @@
 }
 
 /* ---------- 10. SAUCE PERSO ---------- */
+/* Une grande carte, la bouteille 3D nette au centre */
 .p-scene {
-  position: sticky;
-  top: var(--haut);
-  z-index: 4;
-  height: 32svh;
-  margin: 0 calc(-1 * var(--g));
-  background: var(--c-fond);
-  border-bottom: 1px solid var(--c-trait);
+  position: relative;
+  height: min(52svh, 440px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(55% 12% at 50% 92%, rgb(17 17 17 / 0.08), transparent 70%), var(--c-voile);
+  transition: height 0.35s var(--ease-doux);
+}
+/* Clavier ouvert : plus compacte, le champ reste juste dessous */
+.en-saisie .p-scene {
+  height: min(30svh, 260px);
 }
 .p-scene__canvas {
   width: 100%;
@@ -870,24 +901,18 @@
 }
 .p-scene img {
   width: auto;
-  height: 92%;
-  margin: 2% auto 0;
-}
-.p-scene__aide {
-  position: absolute;
-  left: var(--g);
-  bottom: 10px;
-  margin: 0;
-  font-size: 0.5625rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--c-encre-doux);
+  height: 88%;
+  margin: 4% auto 0;
 }
 .p-form {
   display: grid;
-  gap: 12px;
-  margin-top: 18px;
+  gap: 14px;
+  margin-top: 14px;
+}
+.p-aide {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--c-encre-doux);
 }
 .p-form .pilules {
   margin: 4px 0 0;
@@ -904,6 +929,12 @@
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--c-encre-doux);
+}
+.p-note {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
   color: var(--c-encre-doux);
 }
 
@@ -973,6 +1004,259 @@
   .ecran-accueil__logo,
   .ecran-accueil__barre span,
   .c-boite__fenetre img.tombe {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- 13. BOUTIQUE : la grille 2 par 2 ---------- */
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tuile {
+  position: relative;
+}
+.tuile[hidden] {
+  display: none;
+}
+.tuile__lien {
+  display: grid;
+}
+.tuile__visuel {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: 14px;
+  /* le même "sol" léger que la grille de l'ordinateur */
+  background: radial-gradient(60% 16% at 50% 86%, rgb(17 17 17 / 0.08), transparent 70%), var(--c-voile);
+}
+.tuile__visuel img {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  width: auto;
+  height: 84%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+.tuile__nom {
+  font-family: var(--f-display);
+  font-size: 1.2rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.tuile__saveur {
+  margin: 3px 0 8px;
+  font-size: 0.75rem;
+  color: var(--c-encre-doux);
+}
+.tuile__bas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-trait);
+}
+.tuile .piquant__barres {
+  gap: 3px;
+}
+.tuile .piquant__barres i {
+  width: 10px;
+  height: 3px;
+}
+.tuile__prix {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tuile__ajout {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------- 14. LA PAGE D'UNE SAUCE ---------- */
+.s-haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 6px;
+}
+.s-haut .lien-retour {
+  margin: 0;
+}
+.s-compteur {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-encre-doux);
+}
+/* La bouteille et ses ingrédients, sur un fond teinté de la couleur de la sauce */
+.s-visuel {
+  position: relative;
+  height: min(44svh, 380px); /* assez bas pour voir aussi le nom et le piquant */
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--c-voile);
+  background: radial-gradient(50% 10% at 50% 90%, rgb(17 17 17 / 0.1), transparent 70%), color-mix(in srgb, var(--bandeau) 12%, var(--c-fond));
+  touch-action: pan-y; /* le glissé horizontal change de sauce, le vertical défile */
+}
+.s-visuel__bouteille {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  z-index: 1;
+  width: auto;
+  height: 78%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+.s-visuel__ingredient {
+  position: absolute;
+  width: auto;
+  max-width: none;
+  transform: rotate(var(--r));
+  filter: drop-shadow(0 10px 10px rgb(17 17 17 / 0.16));
+}
+.s-visuel__ingredient.est-devant {
+  z-index: 2;
+}
+.s-saveur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.s-pastille {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bandeau);
+}
+.s-phrase {
+  margin: 8px 0 14px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.s-piquant {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-voile);
+  font-size: 0.8125rem;
+}
+.s-piquant .piquant__barres i {
+  width: 14px;
+}
+.s-bloc {
+  margin-top: 26px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.s-bloc p {
+  margin: 0;
+}
+.s-bloc__titre {
+  margin: 0 0 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.s-bloc__note {
+  margin-top: 8px !important;
+  font-size: 0.8125rem;
+  color: var(--c-encre-doux);
+}
+.s-bloc--piment {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--c-encre);
+  color: var(--c-fond);
+}
+.s-bloc--piment p {
+  color: rgb(244 241 236 / 0.8);
+  font-size: 0.875rem;
+}
+.s-bloc__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+.s-accords {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s-accords li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--c-trait);
+}
+.s-accords .icone {
+  flex: none;
+  color: var(--c-accent);
+}
+.s-voisines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 30px;
+}
+.s-voisines a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--c-voile);
+  font-family: var(--f-display);
+  font-size: 1rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.s-voisines a:last-child {
+  justify-content: flex-end;
+  text-align: right;
+}
+.s-voisines img {
+  width: auto;
+  height: 54px;
+}
+.s-voisines small {
+  display: block;
+  font-family: var(--f-texte);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--c-encre-doux);
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-boite.secoue,
+  .p-scene {
     animation: none;
     transition: none;
   }

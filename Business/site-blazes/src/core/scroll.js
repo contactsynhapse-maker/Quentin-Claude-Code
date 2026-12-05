@@ -18,8 +18,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function initialiserScroll() {
+export function initialiserScroll({ animationsReduites = false } = {}) {
   const lenis = new Lenis({
+    // animations réduites : scroll classique du navigateur, sans glisse
+    smoothWheel: !animationsReduites,
     lerp: 0.11, // inertie : plus c'est petit, plus le scroll "glisse" (trop petit = sensation de retard)
     anchors: true, // les liens #ancre défilent en douceur
     respectReducedMotion: true, // scroll normal si l'utilisateur a réduit les animations

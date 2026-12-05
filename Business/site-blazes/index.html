@@ -80,7 +80,7 @@
         <span class="ecran-accueil__logo"></span>
         <svg class="ecran-accueil__piment" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" aria-hidden="true"><path d="M72 32c15 2.5 22 15 19 31-4.5 21.5-31.5 39-66.5 36.5C47 89.5 62 74.5 64.5 52c1-10 2.5-17.5 7.5-20Z"/><path d="M72 32c1.5-7.5 6.5-14 15-16.5"/><path d="M72 32c6.5-3 13-2 18 2"/><path d="M68 44c-2 16-11 30-27 42" opacity=".6"/></svg>
         <div class="ecran-accueil__bas">
-          <p class="ecran-accueil__slogan">Fruit &amp; piment.<br />Fait main à Toulouse.</p>
+          <p class="ecran-accueil__slogan">Sauces piquantes artisanales.<br />Faites main à Toulouse.</p>
           <p class="ecran-accueil__chargement">Chargement…</p>
           <span class="ecran-accueil__barre"><span></span></span>
         </div>
@@ -387,6 +387,12 @@
       <div class="pied__bas">
         <p>© 2026 Blazes Hot Sauces · Fabriqué à Toulouse</p>
         <p>Maquette de démonstration, non officielle.</p>
+        <!-- Accessibilité : couper les animations (choix retenu, voir site.js) -->
+        <label class="interrupteur ordi-seulement">
+          <input type="checkbox" role="switch" data-reduire-animations />
+          <span class="interrupteur__rail" aria-hidden="true"></span>
+          <span class="interrupteur__texte">Réduire les animations</span>
+        </label>
         <!-- sur téléphone (si l'on a choisi la version immersive) : retour à l'appli -->
         <p class="mobile-seulement"><a href="?version=appli">Revenir à la version application</a></p>
       </div>

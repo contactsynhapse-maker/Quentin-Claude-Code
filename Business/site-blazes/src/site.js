@@ -58,7 +58,8 @@ export function lancerSite({ animationsReduites, webgl }) {
 
   /* ---------- 2. Scroll et sections, de haut en bas ---------- */
   intro();
-  const lenis = initialiserScroll();
+  const lenis = initialiserScroll({ animationsReduites });
+  initialiserInterrupteur(lenis);
   if (!animationsReduites) creerTransitionHero(hero);
   initialiserIntro({ animationsReduites, webgl });
   initialiserTitreGamme({ animationsReduites });
@@ -110,4 +111,48 @@ export function lancerSite({ animationsReduites, webgl }) {
   window.addEventListener('load', () => ScrollTrigger.refresh());
 
   demarrer3D().catch((e) => console.error('3D indisponible :', e));
+}
+
+/* ------------------------------------------------------------------
+   L'interrupteur "Réduire les animations" (tout en bas du site)
+   ------------------------------------------------------------------
+   Le choix est gardé dans localStorage. Comme les animations sont
+   installées au chargement, on recharge la page pour l'appliquer, puis
+   on revient directement en bas, là où était l'interrupteur.
+   ------------------------------------------------------------------ */
+function initialiserInterrupteur(lenis) {
+  const case_ = document.querySelector('[data-reduire-animations]');
+  if (!case_) return;
+  const systeme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  case_.checked = document.documentElement.classList.contains('animations-reduites');
+  // Réglage imposé par le système : on l'affiche, sans pouvoir le désactiver ici
+  if (systeme) case_.disabled = true;
+
+  case_.addEventListener('change', () => {
+    try {
+      if (case_.checked) localStorage.setItem('blazes-animations', 'reduites');
+      else localStorage.removeItem('blazes-animations');
+      sessionStorage.setItem('blazes-aller-pied', '1');
+    } catch {
+      /* stockage bloqué : le choix ne vaudra que pour cette page */
+    }
+    setTimeout(() => location.reload(), 250); // le temps de voir l'interrupteur basculer
+  });
+
+  // Retour en bas après le rechargement
+  let allerPied = false;
+  try {
+    allerPied = sessionStorage.getItem('blazes-aller-pied') === '1';
+    sessionStorage.removeItem('blazes-aller-pied');
+  } catch {
+    /* rien */
+  }
+  if (allerPied) {
+    const pied = document.querySelector('.pied');
+    // après la mise en place des animations (hauteurs définitives)
+    setTimeout(() => {
+      ScrollTrigger.refresh();
+      lenis.scrollTo(pied.offsetTop + pied.offsetHeight, { immediate: true, force: true });
+    }, 600);
+  }
 }

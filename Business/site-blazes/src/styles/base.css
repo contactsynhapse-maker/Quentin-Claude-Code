@@ -457,3 +457,27 @@ body {
 :root:not([data-perf='haut']) .theme-sombre .entete--fond {
   background: rgb(42 14 11 / 0.94);
 }
+
+/* ==================================================================
+   "RÉDUIRE LES ANIMATIONS" choisi par le visiteur (interrupteur en bas
+   du site) : la classe .animations-reduites sur <html> reprend les
+   mêmes règles que le réglage système (prefers-reduced-motion).
+   ================================================================== */
+.animations-reduites .menu,
+.animations-reduites .menu li,
+.animations-reduites .hero__canvas,
+.animations-reduites .tiroir__voile,
+.animations-reduites .tiroir__panneau,
+.animations-reduites .notif {
+  transition: none;
+}
+.animations-reduites .hero__scroll-trait::after,
+.animations-reduites .boite3d {
+  animation: none;
+}
+.animations-reduites .hero__mot-zone {
+  transform: none;
+}
+html.animations-reduites {
+  scroll-behavior: auto;
+}

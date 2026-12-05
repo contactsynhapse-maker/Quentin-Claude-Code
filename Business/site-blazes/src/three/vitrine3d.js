@@ -36,8 +36,10 @@ const HT = MESURES.hauteurTotale;
  *   capture      : true pour pouvoir lire l'image (génération des rendus)
  *   pleinEcran   : grand canvas → densité de pixels plafonnée
  *   vignette     : petit canvas → étiquettes en définition réduite (suffisante)
+ *   densite      : densité de pixels imposée (sinon : selon l'appareil)
+ *   etiquetteHD  : étiquettes en haute définition imposées (true / false)
  */
-export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false, pleinEcran = false, vignette = false }) {
+export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage, capture = false, pleinEcran = false, vignette = false, densite = null, etiquetteHD = null }) {
   const tactile = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -48,7 +50,7 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
   });
   // Densité de pixels selon l'appareil (voir core/perf.js) : plein écran
   // ou téléphone → plafonnée (fluide) ; petites vignettes → plus nette
-  renderer.setPixelRatio(capture ? 1 : densite3d(tactile || pleinEcran ? 'plein' : 'vignette'));
+  renderer.setPixelRatio(capture ? 1 : densite ?? densite3d(tactile || pleinEcran ? 'plein' : 'vignette'));
   // Si l'appareil peine malgré tout, la résolution baisse toute seule
   const reguler = capture ? () => {} : creerRegulateur(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -63,7 +65,7 @@ export async function creerVitrine(canvas, { sauces = [], perso = null, cadrage,
 
   /* ---------- Bouteilles (+ reflet + ombre pour chacune) ---------- */
   // Étiquettes en haute définition : ordinateur seulement (et pas en mode "bas")
-  const options = { hauteDefinition: capture || (!tactile && niveau !== 'bas' && !vignette) };
+  const options = { hauteDefinition: capture || (etiquetteHD ?? (!tactile && niveau !== 'bas' && !vignette)) };
   const sources = perso ? [null] : sauces;
   const postes = [];
   for (const s of sources) {
