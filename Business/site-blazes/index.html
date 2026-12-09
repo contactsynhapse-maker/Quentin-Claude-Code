@@ -46,26 +46,39 @@
   <body>
     <!-- ============ EN-TÊTE ============ -->
     <header class="entete">
-      <!-- Le logo officiel Blazes (récupéré sur leur site) -->
-      <a class="entete__logo" href="#accueil" aria-label="Blazes Hot Sauces, retour à l'accueil">
-        <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" />
-      </a>
-      <nav class="entete__nav" aria-label="Navigation principale">
-        <a href="#toute-la-gamme">La gamme</a>
-        <a href="#coffret">Coffret</a>
-        <a href="#personnaliser">Personnaliser</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <!-- Le MENU : toujours accessible, il donne une vue d'ensemble du
-           site sans avoir à traverser les animations -->
-      <div class="entete__actions">
+      <!-- À GAUCHE : le menu et les rubriques principales (gros, lisibles) -->
+      <div class="entete__gauche">
         <button class="entete__menu" type="button" aria-expanded="false" aria-controls="menu">
           <span class="entete__burger" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="entete__menu-texte">Menu</span>
         </button>
-        <!-- Le PANIER : la pastille rouge compte les articles -->
+        <nav class="entete__nav" aria-label="Navigation principale">
+          <!-- « Nos sauces » : un clic (ou le survol) déroule les 12 sauces en images -->
+          <div class="entete__deroulant">
+            <button class="entete__lien" type="button" aria-expanded="false" aria-controls="liste-sauces">
+              Nos sauces <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="deroulant" id="liste-sauces" hidden>
+              <p class="deroulant__titre">Les 12 sauces <span>· de la plus douce à la plus forte · clique pour voir la fiche</span></p>
+              <ul class="deroulant__liste"><!--DEROULANT-->
+              </ul>
+              <a class="deroulant__tout" href="#toute-la-gamme">Voir toutes les sauces sur la roue →</a>
+            </div>
+          </div>
+          <a href="#coffret">Coffret</a>
+          <a href="#personnaliser">Sauce perso</a>
+          <a href="#contact">Contact</a>
+        </nav>
+      </div>
+      <!-- AU CENTRE : le logo officiel Blazes -->
+      <a class="entete__logo" href="#accueil" aria-label="Blazes Hot Sauces, retour à l'accueil">
+        <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" />
+      </a>
+      <!-- À DROITE : le panier (la pastille rouge compte les articles) -->
+      <div class="entete__actions">
         <button class="entete__panier bouton-panier" type="button" data-ouvrir-panier aria-label="Panier (vide)">
-          <svg class="icone" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+          <svg class="icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>
+          <span class="entete__panier-texte">Panier</span>
           <span class="pastille-nombre" hidden>0</span>
         </button>
       </div>
@@ -108,14 +121,14 @@
     <div class="menu" id="menu" hidden>
       <nav class="menu__contenu" aria-label="Menu du site">
         <ul class="menu__rubriques">
-          <li><a href="#toute-la-gamme" data-saut data-route="boutique">Les sauces</a></li>
-          <li><a href="#coffret" data-saut data-route="coffret">Le coffret <span class="menu__badge">Nouveau</span></a></li>
-          <li><a href="#personnaliser" data-saut data-route="perso">Ta sauce perso</a></li>
-          <li><a href="#carte-cadeau" data-saut data-route="carte-cadeau">Carte cadeau</a></li>
-          <li><a href="#contact" data-saut data-route="contact">Contact</a></li>
+          <li><a href="#toute-la-gamme" data-saut data-route="boutique"><span class="menu__vignette" aria-hidden="true"><img src="/bouteilles/everything-toulouse.webp" alt="" loading="lazy" /></span><span class="menu__libelle">Les sauces<small>12 recettes, de la plus douce à la plus forte</small></span></a></li>
+          <li><a href="#coffret" data-saut data-route="coffret"><span class="menu__vignette menu__vignette--large" aria-hidden="true"><img src="/src/assets/coffret/avant-plein.webp" alt="" loading="lazy" /></span><span class="menu__libelle">Le coffret <span class="menu__badge">Nouveau</span><small>4 sauces au choix dans un écrin</small></span></a></li>
+          <li><a href="#personnaliser" data-saut data-route="perso"><span class="menu__vignette" aria-hidden="true"><img src="/histoire/bouteille-perso.webp" alt="" loading="lazy" /></span><span class="menu__libelle">Ta sauce perso<small>Ton nom et ta photo sur l’étiquette</small></span></a></li>
+          <li><a href="#carte-cadeau" data-saut data-route="carte-cadeau"><span class="menu__vignette" aria-hidden="true"><span class="menu__carte">50 €</span></span><span class="menu__libelle">Carte cadeau<small>De 25 à 100 €, envoyée par e-mail</small></span></a></li>
+          <li><a href="#contact" data-saut data-route="contact"><span class="menu__vignette" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><span class="menu__libelle">Contact<small>Une question, un événement ?</small></span></a></li>
         </ul>
         <div class="menu__gamme">
-          <p class="menu__surtitre">Les 12 sauces <span>· de la plus douce à la plus forte</span></p>
+          <p class="menu__surtitre">Les 12 sauces <span>· de la plus douce à la plus forte · clique sur une sauce pour voir sa fiche</span></p>
           <ol class="menu__sauces"><!--MENU-->
           </ol>
         </div>
@@ -159,13 +172,15 @@
         </div>
 
 
+        <!-- Le bouton principal : ROUGE, juste sous la bouteille, impossible
+             à rater. (La bouteille aussi est cliquable : voir hero/scene-hero.js) -->
+        <a class="bouton bouton--accent hero__bouton" href="#toute-la-gamme" data-vers-sauces>
+          Accéder aux sauces <span aria-hidden="true">→</span>
+        </a>
+
         <div class="hero__bas">
           <p class="hero__accroche">Sauces piquantes artisanales — Toulouse</p>
-          <!-- Le bouton principal : évident, au centre, sous la bouteille.
-               (La bouteille aussi est cliquable : voir hero/scene-hero.js) -->
-          <a class="bouton bouton--encre hero__bouton" href="#toute-la-gamme" data-vers-sauces>
-            Accéder aux sauces <span aria-hidden="true">→</span>
-          </a>
+          <span></span>
           <p class="hero__accroche hero__accroche--droite">12 recettes · faites main</p>
         </div>
       </section>
@@ -180,7 +195,15 @@
             <p class="surtitre">La gamme · 12 sauces</p>
             <h2 class="roue__titre" id="roue-titre">Nos sauces</h2>
           </div>
-          <p class="roue__aide">De la plus douce <span aria-hidden="true">←</span> à la plus forte <span aria-hidden="true">→</span><br />Fais tourner la roue, clique sur une sauce pour la découvrir.</p>
+          <!-- Les filtres : comme sur téléphone. Un clic = la roue saute à la
+               première sauce du groupe ; les autres s'effacent. -->
+          <div class="roue__filtres" role="group" aria-label="Filtrer par piquant">
+            <button class="roue__filtre est-actif" type="button" data-groupe="tout" aria-pressed="true">Toutes</button>
+            <button class="roue__filtre" type="button" data-groupe="douces" aria-pressed="false"><i style="--n: 1"></i>Douces</button>
+            <button class="roue__filtre" type="button" data-groupe="relevees" aria-pressed="false"><i style="--n: 3"></i>Relevées</button>
+            <button class="roue__filtre" type="button" data-groupe="fortes" aria-pressed="false"><i style="--n: 5"></i>Fortes</button>
+          </div>
+          <p class="roue__aide">De la plus douce <span aria-hidden="true">←</span> à la plus forte <span aria-hidden="true">→</span><br />Fais tourner la roue, clique sur la sauce du milieu.</p>
         </div>
         <div class="roue__corps">
           <button class="roue__fleche roue__fleche--gauche" type="button" data-sens="-1" aria-label="Sauce plus douce">←</button>
@@ -264,8 +287,9 @@
         </div>
         <div class="perso__texte">
           <div class="perso__entete">
-            <p class="surtitre">Sauce personnalisée · 17,90 €</p>
-            <h2 class="perso__titre" id="perso-titre">Ta sauce.<br />Ton histoire.</h2>
+            <!-- « personnalisable » en évidence : une étiquette rouge, comme « Nouveauté » -->
+            <p class="etiquette-nouveau perso__badge">Sauce personnalisable · 17,90 €</p>
+            <h2 class="perso__titre" id="perso-titre">Ta sauce.<br />Ta personnalisation.</h2>
           </div>
           <p class="perso__description">
             Anniversaire, mariage, cadeau d'invités ou d'entreprise : compose ta recette et ton étiquette,
@@ -315,7 +339,7 @@
           <p class="surtitre">La gamme</p>
           <p class="decouverte__compteur" aria-live="polite"><span class="decouverte__numero">01</span> / 12</p>
         </div>
-        <div class="decouverte__fiches"><!--FICHES-->
+        <div class="decouverte__fiches" data-lenis-prevent><!--FICHES-->
         </div>
         <div class="jauge" aria-hidden="true">
           <span class="jauge__libelle">Piquant</span>

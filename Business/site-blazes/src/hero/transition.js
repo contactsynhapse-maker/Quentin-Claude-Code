@@ -50,7 +50,7 @@ export function creerTransitionHero(hero) {
     },
   });
 
-  tl.to('.hero__bas', { autoAlpha: 0, y: 16, duration: 0.15 }, 0)
+  tl.to(['.hero__bas', '.hero__bouton'], { autoAlpha: 0, y: 16, duration: 0.15 }, 0)
     // Les deux moitiés s'écartent : démarrage doux, puis elles accélèrent
     .to(gauches, { x: versGauche, duration: 1, ease: 'power2.in' }, 0)
     .to(droites, { x: versDroite, duration: 1, ease: 'power2.in' }, 0)

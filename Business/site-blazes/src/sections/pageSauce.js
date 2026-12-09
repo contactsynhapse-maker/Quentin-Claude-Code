@@ -24,7 +24,8 @@ const N = sauces.length;
 // Fond selon le piquant : du blanc cassé au rouge braise
 const FONDS = { 1: '#f4f1ec', 2: '#f2ece3', 3: '#f0e2d2', 4: '#ecd3be', 5: '#2a0e0b' };
 const REPOS = -0.3;
-const cadrage = (L, H) => (L / H < 0.8 ? { x: 0.5, sol: 0.5, hauteur: 0.33 } : { x: 0.64, sol: 0.86, hauteur: 0.66 });
+// Bouteille plus petite et à droite : la gauche est réservée aux informations
+const cadrage = (L, H) => (L / H < 0.8 ? { x: 0.5, sol: 0.5, hauteur: 0.33 } : { x: 0.73, sol: 0.82, hauteur: 0.54 });
 
 export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFermeture }) {
   const page = document.querySelector('.page-sauce');
@@ -52,7 +53,9 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFerm
   const cercle = (rayon) => `circle(${rayon}px at ${centre.x}px ${centre.y}px)`;
 
   /* ---------- Fiche, compteur, jauge, fond ---------- */
+  const colonne = page.querySelector('.decouverte__fiches');
   function afficher(i, visible) {
+    if (visible) colonne.scrollTop = 0; // nouvelle sauce : on relit depuis le début
     fiches.forEach((f, k) => f.classList.toggle('est-visible', visible && k === i));
     fruits.forEach((g, k) => g.montrer(visible && k === i));
     numero.textContent = String(i + 1).padStart(2, '0');
@@ -213,7 +216,8 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFerm
   });
   // Glisser du doigt (téléphone)
   let x0 = null;
-  ecran.addEventListener('pointerdown', (e) => (x0 = e.clientX));
+  // (au doigt seulement, et pas dans la colonne de texte qu'on fait défiler)
+  ecran.addEventListener('pointerdown', (e) => (x0 = e.pointerType === 'mouse' || e.target.closest('.decouverte__fiches') ? null : e.clientX));
   ecran.addEventListener('pointerup', (e) => {
     if (x0 !== null && Math.abs(e.clientX - x0) > 60) aller(e.clientX < x0 ? 1 : -1);
     x0 = null;

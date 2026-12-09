@@ -1,8 +1,9 @@
 /**
  * coffret.js — SECTION 5 : "Compose ton coffret" (The French Ones)
  * ------------------------------------------------------------------
- * À chaque passage (en descendant comme en remontant), le coffret VIDE
- * arrive en tournoyant et se pose, puis "Choisis tes 4 sauces" apparaît.
+ * Au PREMIER passage, le coffret VIDE arrive en tournoyant et se pose,
+ * puis "Choisis tes 4 sauces" apparaît. Ensuite il RESTE là (il ne
+ * repart plus quand on scrolle : c'était perturbant).
  * Au clic sur une sauce, la bouteille s'ÉCRASE dans sa fenêtre (même
  * esprit que le piment sur "FORTE") : le coffret encaisse le choc et
  * tremble (et le téléphone vibre, s'il le permet). Un clic sur une
@@ -27,13 +28,19 @@ export function initialiserCoffret({ animationsReduites, surCommande }) {
   const texteFleche = fleche.querySelector('.coffret__fleche-texte');
   const contenu = [null, null, null, null];
 
-  // Les 12 sauces à choisir (petites vignettes)
+  // Les 12 sauces à choisir : de vraies CARTES (bouteille, nom, goût,
+  // piquant) pour savoir ce que l'on choisit sans ouvrir chaque fiche
   for (const s of sauces) {
     const li = document.createElement('li');
     li.innerHTML = `
       <button class="pastille" type="button" data-id="${s.id}" style="--bandeau:${s.couleurBandeau}">
         <img src="/bouteilles/${s.id}.webp" alt="" width="60" height="110" loading="lazy" />
-        <span>${s.nom}</span>
+        <span class="pastille__texte">
+          <strong>${s.nom}</strong>
+          <span class="pastille__saveur">${s.saveur}</span>
+          <span class="piquant__barres" role="img" aria-label="Piquant ${s.piquant} sur 5">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= s.piquant ? 'on' : ''}"></i>`).join('')}</span>
+        </span>
+        <span class="pastille__coche" aria-hidden="true"></span>
       </button>`;
     liste.append(li);
   }
@@ -104,12 +111,10 @@ export function initialiserCoffret({ animationsReduites, surCommande }) {
 
   if (animationsReduites) return;
 
-  /* ---------- Arrivée / départ du coffret, à chaque passage ----------
+  /* ---------- Arrivée du coffret, UNE SEULE FOIS ----------
    * Il arrive en volant depuis le haut à droite en tournant sur lui-même,
-   * et REPART PAR LE MÊME CHEMIN (haut à droite, en tournant) quand on
-   * quitte la section, vers le haut comme vers le bas. On revient : il
-   * revient. Les sauces déjà choisies restent dedans, sans rejouer leur
-   * chute (elle ne se joue qu'au moment où on les choisit).
+   * puis il reste posé : `once: true` = le déclencheur se supprime après
+   * avoir servi. (Avant, il repartait et revenait à chaque passage.)
    */
   const zone = document.querySelector('.coffret__boite');
   const pivot = document.querySelector('.boite__pivot');
@@ -125,24 +130,10 @@ export function initialiserCoffret({ animationsReduites, surCommande }) {
     gsap.to(boite, { rotationY: 0, duration: 1.5, ease: 'expo.out' });
     gsap.to(fleche, { opacity: 1, y: 0, duration: 0.6, delay: 0.9, ease: 'power3.out' });
   }
-  function partir() {
-    gsap.killTweensOf([zone, boite, fleche]);
-    // même trajet qu'à l'arrivée, à l'envers : accélère en partant (power3.in)
-    // départ franc dès le début (power1.in) pour qu'on le voie même en scrollant vite
-    gsap.to(zone, { ...AILLEURS, duration: 0.95, ease: 'power1.in' });
-    gsap.to(boite, { rotationY: -200, duration: 0.95, ease: 'power1.in' });
-    gsap.to(fleche, { opacity: 0, y: 12, duration: 0.3 });
-  }
-  // Trois déclencheurs, pour que l'arrivée ET le départ se voient bien :
-  //  - en descendant : il arrive quand le haut de la section atteint 38 %
-  //    de l'écran ;
-  //  - en REMONTANT : il repart dès que la section commence à redescendre
-  //    (haut de la section à 6 % de l'écran) — le coffret est alors bien
-  //    en vue, on le voit s'envoler ;
-  //  - en continuant vers le bas : il repart quand on quitte la section.
-  ScrollTrigger.create({ trigger: '.coffret', start: 'top 38%', onEnter: venir });
-  ScrollTrigger.create({ trigger: '.coffret', start: 'top 6%', onEnter: venir, onLeaveBack: partir });
-  ScrollTrigger.create({ trigger: '.coffret', start: 'bottom 30%', onEnter: partir, onLeaveBack: venir });
+  // Dès que le haut de la section atteint 70 % de l'écran (on le voit
+  // donc bien arriver). Si l'on saute directement au coffret (menu),
+  // ScrollTrigger le déclenche aussi.
+  ScrollTrigger.create({ trigger: '.coffret', start: 'top 70%', once: true, onEnter: venir });
 
   // La boîte s'incline doucement vers la souris (en plus de son
   // balancement continu, fait en CSS sur .boite3d)

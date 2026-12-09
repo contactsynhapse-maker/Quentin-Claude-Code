@@ -109,17 +109,26 @@
   gap: 6px;
 }
 .entete__panier {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--c-encre);
+  border-radius: 99px;
+  font-size: 0.9375rem;
+  font-weight: 600;
   transition: background-color 0.3s, color 0.3s;
 }
 .entete__panier:hover {
   background: var(--c-voile);
 }
 .entete__panier .pastille-nombre {
-  top: 4px;
-  right: 2px;
+  top: -5px;
+  right: -5px;
+}
+.theme-sombre .entete__panier {
+  border-color: currentColor;
 }
 .theme-sombre .entete__panier {
   color: var(--c-fond);

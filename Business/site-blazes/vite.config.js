@@ -18,7 +18,7 @@
  */
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
-import { sauces } from './src/config/sauces.js';
+import { sauces, PIMENTS, POUR_QUI } from './src/config/sauces.js';
 
 const prix = (p) => p.toFixed(2).replace('.', ',') + ' €';
 const echapper = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -45,15 +45,61 @@ const ligneMenu = (s, i) => `
               </button>
             </li>`;
 
+// Les ingrédients en "pastilles" : on coupe la liste aux virgules suivies
+// d'un espace (les décimales "47,8 %" n'en ont pas). Ceux qui ont un
+// pourcentage (le fruit principal) sont mis en avant.
+const pastilles = (texte) =>
+  texte
+    .split(/,\s+/)
+    .map((x) => `<li class="${/%/.test(x) ? 'est-principal' : ''}">${echapper(x.trim())}</li>`)
+    .join('');
+
+// La FICHE d'une sauce (page détaillée, colonne de gauche qu'on fait défiler) :
+//  1er écran : saveur, nom, phrase, description, piquant, prix → on peut acheter tout de suite
+//  en dessous : l'histoire, les ingrédients, le piment expliqué, les idées de dégustation
+// Une sauce de la liste déroulante « Nos sauces » (en-tête ordinateur)
+const deroulant = (s, i) => `
+                <li>
+                  <button class="deroulant__sauce" type="button" data-index="${i}" style="--bandeau: ${s.couleurBandeau}">
+                    <img src="/bouteilles/${s.id}.webp" alt="" width="600" height="1100" loading="lazy" decoding="async" />
+                    <span class="deroulant__nom">${echapper(s.nom)}</span>
+                    <span class="deroulant__saveur">${echapper(s.saveur)}</span>
+                    <span class="piquant__barres" role="img" aria-label="Piquant ${s.piquant} sur 5">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= s.piquant ? 'on' : ''}"></i>`).join('')}</span>
+                  </button>
+                </li>`;
+
 const fiche = (s, i) => `
         <article class="fiche" data-index="${i}" style="--bandeau: ${s.couleurBandeau}">
           <p class="fiche__saveur">${echapper(s.saveur)} <span aria-hidden="true">·</span> ${echapper(s.piment)}</p>
           <h3 class="fiche__nom">${echapper(s.nom)}</h3>
           <p class="fiche__phrase">${echapper(s.phrase)}</p>
-          <p class="fiche__description">${echapper(s.description)}</p>${piquant(s.piquant)}
+          <p class="fiche__description">${echapper(s.description)}</p>
+          <div class="fiche__piquant">${piquant(s.piquant)}<span class="fiche__pourqui">${echapper(POUR_QUI[s.piquant])}</span></div>
           <div class="fiche__achat">
-            <span class="fiche__prix">${prix(s.prix)}</span>
+            <span class="fiche__prix">${prix(s.prix)} <small>· 100 ml</small></span>
             <button class="bouton bouton--accent bouton--magnetique" type="button" data-ajouter="${s.id}">Ajouter au panier</button>
+          </div>
+          <p class="fiche__suite" aria-hidden="true">Tout savoir sur la sauce <span>↓</span></p>
+          <section class="fiche__bloc">
+            <h4 class="fiche__titre">La sauce</h4>
+            <p>${echapper(s.histoire)}</p>
+          </section>
+          <section class="fiche__bloc">
+            <h4 class="fiche__titre">Les ingrédients</h4>
+            <ul class="fiche__ingredients">${pastilles(s.ingredients)}</ul>
+            <p class="fiche__note">100 ml · Fabriquée à la main à Toulouse, en petites séries.</p>
+          </section>
+          ${PIMENTS[s.piment] ? `<section class="fiche__bloc fiche__bloc--piment">
+            <h4 class="fiche__titre">Le piment : ${echapper(s.piment)}</h4>
+            <p>${echapper(PIMENTS[s.piment])}</p>
+          </section>` : ''}
+          <section class="fiche__bloc">
+            <h4 class="fiche__titre">À essayer avec</h4>
+            <ul class="fiche__accords">${s.accords.map((a) => `<li>${echapper(a)}</li>`).join('')}</ul>
+          </section>
+          <div class="fiche__achat fiche__achat--bas">
+            <span class="fiche__prix">${prix(s.prix)} <small>· 100 ml</small></span>
+            <button class="bouton bouton--accent" type="button" data-ajouter="${s.id}">Ajouter au panier</button>
           </div>
         </article>`;
 
@@ -92,6 +138,7 @@ function pluginGamme() {
         .replace('<!--FICHES-->', sauces.map(fiche).join(''))
         .replace('<!--CARTES-->', sauces.map(carte).join(''))
         .replace('<!--MENU-->', sauces.map(ligneMenu).join(''))
+        .replace('<!--DEROULANT-->', sauces.map(deroulant).join(''))
         .replace('<!--VERSION-->', VERSION);
     },
   };

@@ -19,6 +19,16 @@
  * « Sauce phare »). L'ordre reste celui de la gamme : à gauche les plus
  * douces, à droite les plus fortes, et la roue boucle sans fin.
  *
+ * NOUVEAU (ergonomie) :
+ *   - le FOND de la section prend la couleur du piquant de la sauce du
+ *     milieu : vert pâle pour les douces → rouge profond pour la plus
+ *     forte. On « sent » la chaleur monter en tournant la roue ;
+ *   - des FILTRES Douces / Relevées / Fortes (comme sur téléphone) : les
+ *     sauces hors groupe s'effacent et les flèches sautent de l'une à
+ *     l'autre du groupe ;
+ *   - à l'arrivée en scrollant, la roue « vient vers nous » (zoom lié au
+ *     défilement, ScrollTrigger).
+ *
  * TECHNIQUE : une seule valeur, `position` (nombre à virgule : 7,4 =
  * entre la 8e et la 9e sauce). Chaque bouteille est placée selon son
  * écart à cette position. Pour tourner, on fait glisser `position` vers
@@ -27,8 +37,11 @@
  * ------------------------------------------------------------------
  */
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { sauces } from '../config/sauces.js';
 import { prix } from '../config/boutique.js';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const N = sauces.length;
 const PHARE = 'everything-toulouse';
@@ -36,6 +49,24 @@ const VISIBLES = 3; // nombre de voisines visibles de chaque côté
 
 // Écart "en boucle" entre deux positions de la roue (de -N/2 à +N/2)
 const ecartBoucle = (a, b) => ((((a - b) % N) + N + N / 2) % N) - N / 2;
+
+// Les groupes de piquant (mêmes règles que l'appli téléphone)
+const GROUPES = {
+  tout: () => true,
+  douces: (s) => s.piquant <= 2,
+  relevees: (s) => s.piquant === 3,
+  fortes: (s) => s.piquant >= 4,
+};
+
+// La couleur de fond selon le piquant (1 à 5) : de « frais » à « brûlant ».
+// `sombre` : le fond est foncé, on passe le texte en clair.
+const FONDS = {
+  1: { fond: '#E8EFDC', sombre: false }, // vert très pâle
+  2: { fond: '#F5EAD2', sombre: false }, // crème dorée
+  3: { fond: '#F8D2A8', sombre: false }, // abricot
+  4: { fond: '#EF8F72', sombre: false }, // corail brûlant
+  5: { fond: '#A91B14', sombre: true }, // rouge profond
+};
 
 const barres = (n) =>
   `<span class="piquant__barres" aria-hidden="true">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -46,6 +77,9 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
   const scene = section.querySelector('.roue__scene');
   const piste = section.querySelector('.roue__piste');
   const infos = section.querySelector('.roue__infos');
+  const filtres = [...section.querySelectorAll('.roue__filtre')];
+  let filtre = 'tout';
+  const dansFiltre = (i) => GROUPES[filtre](sauces[i]);
 
   /* ---------- Les bouteilles ---------- */
   piste.innerHTML = sauces
@@ -66,7 +100,7 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
   let actif = -1;
   let espacement = 200;
 
-  const mesurer = () => (espacement = Math.min(Math.max(innerWidth * 0.15, 150), 250));
+  const mesurer = () => (espacement = Math.min(Math.max(innerWidth * 0.165, 160), 280));
   mesurer();
   addEventListener('resize', () => {
     mesurer();
@@ -81,7 +115,11 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
       const echelle = Math.max(0.42, 1 - a * 0.2);
       // arc de cercle : les bouteilles éloignées descendent et s'inclinent
       el.style.transform = `translateX(${d * espacement}px) translateY(${a * a * 14}px) rotate(${d * 4}deg) scale(${echelle})`;
-      el.style.opacity = a > VISIBLES + 0.5 ? 0 : Math.max(0, 1 - a * 0.24);
+      const visible = a > VISIBLES + 0.5 ? 0 : Math.max(0, 1 - a * 0.22);
+      // hors du filtre choisi : la sauce s'efface (mais reste à sa place)
+      const horsFiltre = !dansFiltre(Number(el.dataset.i));
+      el.style.opacity = horsFiltre ? visible * 0.22 : visible;
+      el.classList.toggle('est-hors-filtre', horsFiltre);
       el.style.zIndex = String(20 - Math.round(a * 2));
       el.classList.toggle('est-centre', a < 0.5);
       el.style.pointerEvents = a > VISIBLES ? 'none' : '';
@@ -95,18 +133,24 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     actif = i;
     const s = sauces[i];
     section.style.setProperty('--teinte', s.couleurBandeau);
+    // le fond de la section « chauffe » avec le piquant
+    const f = FONDS[s.piquant] || FONDS[3];
+    section.style.setProperty('--roue-fond', f.fond);
+    section.classList.toggle('est-brulante', f.sombre);
     infos.innerHTML = `
       ${s.id === PHARE ? '<p class="roue__phare">Sauce phare · l’originale</p>' : ''}
       <p class="roue__saveur">${s.saveur}</p>
       <h3 class="roue__nom">${s.nom}</h3>
       <p class="roue__phrase">${s.phrase}</p>
-      <div class="roue__ligne">
-        <span class="roue__piquant">${barres(s.piquant)} Piquant ${s.piquant}/5</span>
-        <span class="roue__prix">${prix(s.prix)}</span>
-      </div>
-      <div class="roue__actions">
-        <button class="bouton bouton--encre" type="button" data-decouvrir>Découvrir la sauce</button>
-        <button class="bouton bouton--accent" type="button" data-ajouter="${s.id}">Ajouter au panier</button>
+      <div class="roue__rangee">
+        <div class="roue__ligne">
+          <span class="roue__piquant">${barres(s.piquant)} Piquant ${s.piquant}/5</span>
+          <span class="roue__prix">${prix(s.prix)}</span>
+        </div>
+        <div class="roue__actions">
+          <button class="bouton bouton--encre" type="button" data-decouvrir>Découvrir la sauce</button>
+          <button class="bouton bouton--accent" type="button" data-ajouter="${s.id}">Ajouter au panier</button>
+        </div>
       </div>`;
     if (!animationsReduites) gsap.fromTo(infos.children, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.03, ease: 'power2.out', overwrite: true });
   }
@@ -137,9 +181,46 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     animer();
   }
   const tourner = (sens) => {
-    cible = Math.round(cible) + sens;
+    // Avec un filtre : on saute directement à la prochaine sauce du groupe
+    let pas = sens;
+    if (filtre !== 'tout') {
+      const depart = ((Math.round(cible) % N) + N) % N;
+      while (!dansFiltre((((depart + pas) % N) + N) % N) && Math.abs(pas) < N) pas += sens;
+    }
+    cible = Math.round(cible) + pas;
     animer();
   };
+
+  // Après un glisser : si l'on s'arrête sur une sauce hors filtre, on se
+  // cale sur la plus proche du groupe
+  function caler() {
+    cible = Math.round(cible);
+    if (filtre === 'tout') return;
+    for (let k = 0; k < N; k++) {
+      for (const d of [k, -k]) {
+        if (dansFiltre((((cible + d) % N) + N) % N)) {
+          cible += d;
+          return;
+        }
+      }
+    }
+  }
+
+  /* ---------- Les filtres Douces / Relevées / Fortes ---------- */
+  function choisirFiltre(g) {
+    filtre = g;
+    for (const b of filtres) {
+      const oui = b.dataset.groupe === g;
+      b.classList.toggle('est-actif', oui);
+      b.setAttribute('aria-pressed', String(oui));
+    }
+    // on tourne jusqu'à la sauce du groupe la plus proche (si besoin)
+    if (!dansFiltre(actif)) {
+      caler();
+      animer();
+    } else dessiner();
+  }
+  filtres.forEach((b) => b.addEventListener('click', () => choisirFiltre(b.dataset.groupe)));
 
   section.querySelectorAll('.roue__fleche').forEach((b) => b.addEventListener('click', () => tourner(Number(b.dataset.sens))));
 
@@ -169,7 +250,8 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     glisse = null;
     if (g.bouge) {
       // petit élan : un geste rapide fait tourner de quelques sauces de plus
-      cible = Math.round(cible - g.vitesse * 2.2);
+      cible = cible - g.vitesse * 2.2;
+      caler();
       animer();
       return;
     }
@@ -177,12 +259,14 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     const item = document.elementFromPoint(e.clientX, e.clientY)?.closest('.roue__item');
     if (!item) return;
     const i = Number(item.dataset.i);
+    // une sauce effacée par le filtre : on retire le filtre pour y aller
+    if (!dansFiltre(i)) choisirFiltre('tout');
     if (i === actif && Math.abs(position - Math.round(position)) < 0.2) ouvrir(i);
     else allerA(i);
   });
   scene.addEventListener('pointercancel', () => {
     glisse = null;
-    cible = Math.round(cible);
+    caler();
     animer();
   });
 
@@ -197,7 +281,7 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
       animer();
       clearTimeout(finMolette);
       finMolette = setTimeout(() => {
-        cible = Math.round(cible);
+        caler();
         animer();
       }, 140);
     },
@@ -263,6 +347,23 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     },
     { rootMargin: '50% 0px' }
   ).observe(section);
+
+  /* ---------- À l'arrivée en scrollant : la roue vient vers nous ----------
+     On zoome la PISTE (et pas la scène, déjà utilisée par le zoom
+     d'ouverture de la fiche) : de 70 % à 100 %, lié au défilement. */
+  if (!animationsReduites) {
+    gsap.fromTo(
+      piste,
+      { scale: 0.68, y: 70, opacity: 0.35 },
+      {
+        scale: 1,
+        y: 0,
+        opacity: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'top 95%', end: 'top 12%', scrub: 0.6 },
+      }
+    );
+  }
 
   dessiner();
   return { revenir, allerA, aller: (cibleScroll) => lenis?.scrollTo(cibleScroll) };

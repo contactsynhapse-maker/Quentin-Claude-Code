@@ -28,6 +28,7 @@ import { initialiserCoffret } from './sections/coffret.js';
 import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
 import { initialiserMenu } from './ui/menu.js';
+import { initialiserDeroulant } from './ui/entete.js';
 import { initialiserBoutique } from './panier/boutique.js';
 import { creerTiroir } from './panier/tiroir.js';
 import { panier, articleCoffret, articlePerso } from './panier/panier.js';
@@ -43,7 +44,7 @@ export function lancerSite({ animationsReduites, webgl }) {
     // expo.out : démarre vite et freine longuement → mouvement "luxe"
     gsap.from('.hero h1 .hero__lettres', { yPercent: 105, duration: 1.4, ease: 'expo.out', stagger: 0.12 });
     gsap.from('.hero__reflet', { opacity: 0, duration: 1.6, delay: 0.5, ease: 'power2.out' });
-    gsap.from('.hero__bas > *', { y: 12, opacity: 0, duration: 1, delay: 0.6, stagger: 0.1, ease: 'power3.out' });
+    gsap.from(['.hero__bouton', '.hero__bas > *'], { y: 12, opacity: 0, duration: 1, delay: 0.6, stagger: 0.1, ease: 'power3.out' });
   }
 
   /* ---------- 3. La 3D du hero ---------- */
@@ -66,6 +67,7 @@ export function lancerSite({ animationsReduites, webgl }) {
   let roue = null;
   const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis, surFermeture: (i) => roue?.revenir(i) });
   roue = initialiserRoue({ animationsReduites, pageSauce, lenis });
+  initialiserDeroulant({ pageSauce });
 
   // « Accéder aux sauces » (bouton) ou clic sur la bouteille : direct à la roue
   const versRoue = (e) => {
