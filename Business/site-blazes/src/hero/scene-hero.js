@@ -152,6 +152,12 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     const { L, H } = cadre;
     const e = etat.progressionHero;
     const rHero = hero.getBoundingClientRect();
+    // Sans section "intro" (version actuelle) : la bouteille reste posée
+    // sur le mot BLAZES et défile simplement avec l'accueil
+    if (!intro) {
+      etat.progressionIntro = 0;
+      return { x: cadre.xDepart, sol: rHero.top + cadre.baseY, h: cadre.hauteurDepart, q: 0, b: 0, cache: rHero.bottom < 0 };
+    }
     const rIntro = intro.getBoundingClientRect();
     // q : arrivée de la section intro (0 = elle touche le bas de l'écran, 1 = elle est en haut)
     const q = Math.min(1, Math.max(0, 1 - rIntro.top / H));
@@ -243,6 +249,32 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     });
   }
 
+  /* ---------- La bouteille est CLIQUABLE ---------- */
+  // Le canvas laisse passer les clics : on vérifie simplement si le
+  // pointeur est dans le rectangle de la bouteille (position connue à
+  // chaque image : x = centre, sol = pied, h = hauteur).
+  let zone = null;
+  let survol = false;
+  let survolLisse = 0;
+  const dansBouteille = (e) => {
+    if (!zone || zone.cache) return false;
+    const largeur = zone.h * 0.4;
+    return Math.abs(e.clientX - zone.x) < largeur / 2 && e.clientY < zone.sol && e.clientY > zone.sol - zone.h;
+  };
+  if (!tactile) {
+    window.addEventListener('pointermove', (e) => {
+      const s = dansBouteille(e);
+      if (s !== survol) {
+        survol = s;
+        hero.classList.toggle('survol-bouteille', s);
+      }
+    });
+  }
+  hero.addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    if (dansBouteille(e)) hero.dispatchEvent(new CustomEvent('hero:bouteille'));
+  });
+
   /* ---------- Boucle d'animation ---------- */
   const horloge = new THREE.Timer(); // mesure le temps écoulé entre deux images
   let tempsOscillation = 0; // temps écoulé, pour l'oscillation
@@ -270,7 +302,12 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     const libre = ANGLE_REPOS + Math.sin(tempsOscillation * VITESSE_OSCILLATION) * AMPLITUDE + lisse.x * 0.3;
     // La caméra glisse un peu avec la souris : la bouteille bouge par
     // rapport au mot HTML (qui, lui, est fixe) → sensation de profondeur.
-    const pos = placerCamera();
+    // Survol de la bouteille : elle grossit un peu (on comprend qu'elle est cliquable)
+    const pos = positionEcran();
+    zone = pos;
+    survolLisse += ((survol ? 1 : 0) - survolLisse) * 0.15;
+    pos.h *= 1 + 0.04 * survolLisse;
+    placerCamera(pos);
     canvas.style.visibility = pos.cache ? 'hidden' : 'visible';
     // Rotation :
     //  - dans le hero : oscillation, puis calage en trois-quarts face ;
@@ -301,7 +338,7 @@ export async function lancerSceneHero({ hero, intro, canvas, mot, sauce, animati
     if (visible) demarrer();
   });
   observateur.observe(hero);
-  observateur.observe(intro);
+  if (intro) observateur.observe(intro);
   document.addEventListener('visibilitychange', () => !document.hidden && demarrer());
 
   new ResizeObserver(cadrer).observe(hero);

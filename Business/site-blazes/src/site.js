@@ -2,6 +2,13 @@
  * site.js — la version ORDINATEUR (le site animé, immersif)
  * ------------------------------------------------------------------
  * Chargée par main.js quand l'écran est assez grand.
+ * ERGONOMIE D'ABORD : sur l'accueil, un bouton « Accéder aux sauces »
+ * (et la bouteille, cliquable) mène directement à la roue des sauces.
+ * Plus de transition « porte qui s'ouvre » au scroll : le visiteur
+ * comprend tout de suite où aller. (Les anciens modules transition.js,
+ * intro.js, titreGamme.js et grille.js restent dans le projet, non
+ * utilisés, au cas où.)
+ *
  * 1. Animation d'arrivée du mot BLAZES (GSAP).
  * 2. Scroll fluide (Lenis) + toutes les sections animées, dans l'ordre
  *    de la page (important : les sections "épinglées" doivent être
@@ -15,11 +22,8 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { sauces, coffret, personnalisee } from './config/sauces.js';
 import { initialiserScroll } from './core/scroll.js';
-import { creerTransitionHero } from './hero/transition.js';
-import { initialiserIntro } from './sections/intro.js';
-import { initialiserTitreGamme } from './sections/titreGamme.js';
 import { initialiserPageSauce } from './sections/pageSauce.js';
-import { initialiserGrille } from './sections/grille.js';
+import { initialiserRoue } from './sections/roue.js';
 import { initialiserCoffret } from './sections/coffret.js';
 import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
@@ -50,7 +54,7 @@ export function lancerSite({ animationsReduites, webgl }) {
     await document.fonts.ready;
     const { lancerSceneHero } = await import('./hero/scene-hero.js');
     const sauce = sauces.find((s) => s.id === 'everything-toulouse');
-    await lancerSceneHero({ hero, intro: document.querySelector('.intro'), canvas, mot, sauce, animationsReduites });
+    await lancerSceneHero({ hero, intro: null, canvas, mot, sauce, animationsReduites });
     hero.classList.add('est-pret');
     canvas.parentElement.classList.add('est-pret'); // fondu d'apparition du canvas (CSS)
   }
@@ -59,11 +63,19 @@ export function lancerSite({ animationsReduites, webgl }) {
   intro();
   const lenis = initialiserScroll({ animationsReduites });
   initialiserInterrupteur(lenis);
-  if (!animationsReduites) creerTransitionHero(hero);
-  initialiserIntro({ animationsReduites, webgl });
-  initialiserTitreGamme({ animationsReduites });
-  const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis });
-  initialiserGrille({ animationsReduites, webgl, pageSauce });
+  let roue = null;
+  const pageSauce = initialiserPageSauce({ animationsReduites, webgl, lenis, surFermeture: (i) => roue?.revenir(i) });
+  roue = initialiserRoue({ animationsReduites, pageSauce, lenis });
+
+  // « Accéder aux sauces » (bouton) ou clic sur la bouteille : direct à la roue
+  const versRoue = (e) => {
+    e?.preventDefault();
+    const cible = document.querySelector('#toute-la-gamme');
+    if (animationsReduites) lenis.scrollTo(cible, { immediate: true });
+    else lenis.scrollTo(cible, { duration: 0.9, easing: (t) => 1 - Math.pow(1 - t, 3) });
+  };
+  hero.querySelector('[data-vers-sauces]')?.addEventListener('click', versRoue);
+  hero.addEventListener('hero:bouteille', () => versRoue());
 
   /* ---------- 4. Le panier ---------- */
   let menu = null;

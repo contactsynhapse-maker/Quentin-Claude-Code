@@ -814,21 +814,27 @@
   top: 32px;
 }
 .page-sauce__fermer {
+  /* un vrai bouton « ← Retour », lisible au premier coup d'œil */
   position: absolute;
   z-index: 6;
   top: 24px;
   left: 50%;
   translate: -50% 0;
-  width: 48px;
-  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
   border: 1px solid currentColor;
-  border-radius: 50%;
+  border-radius: 99px;
   background: transparent;
   color: inherit;
-  font-size: 1.6rem;
-  line-height: 1;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.85;
+  transition: opacity 0.2s, background-color 0.2s;
 }
 .page-sauce__nav {
   position: absolute;
@@ -886,7 +892,7 @@
   grid-template-columns: 1fr 1fr;
   gap: clamp(40px, 6vw, 120px);
   align-items: center;
-  padding: clamp(120px, 18vh, 200px) var(--gouttiere);
+  padding: clamp(96px, 12vh, 140px) var(--gouttiere); /* (avant : 18vh → beaucoup de vide) */
   border-top: 1px solid var(--c-trait);
 }
 .etiquette-nouveau {
@@ -1817,4 +1823,229 @@
 }
 .interrupteur:hover .interrupteur__texte {
   color: var(--c-fond);
+}
+
+/* ==================================================================
+   LA ROUE DES SAUCES (sections/roue.js)
+   Un écran : le titre en haut, la roue au milieu, la sauce du milieu
+   expliquée dessous. Peu de vide : tout est à portée d'œil.
+   ================================================================== */
+.roue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: clamp(96px, 13vh, 130px) var(--gouttiere) clamp(28px, 5vh, 56px);
+  overflow: hidden;
+  border-top: 1px solid var(--c-trait);
+  /* un halo très léger de la couleur de la sauce du milieu */
+  background: radial-gradient(40% 38% at 50% 52%, color-mix(in srgb, var(--teinte, #e05a33) 14%, transparent), transparent 72%);
+  transition: background 0.6s;
+}
+.roue__entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+.roue__titre {
+  margin: 4px 0 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 5vw, 4.4rem);
+  line-height: 1;
+  text-transform: uppercase;
+}
+.roue__aide {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: right;
+  color: var(--c-encre-doux);
+}
+.roue__corps {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+.roue__scene {
+  position: relative;
+  flex: 1;
+  height: clamp(300px, 47svh, 500px);
+  cursor: grab;
+  touch-action: pan-y; /* glisser horizontal = la roue ; vertical = la page */
+  user-select: none;
+}
+.roue__scene:active {
+  cursor: grabbing;
+}
+.roue__piste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roue__item {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: clamp(150px, 15vw, 210px);
+  height: 100%;
+  margin-left: calc(clamp(150px, 15vw, 210px) / -2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+.roue__bouton {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: inherit;
+}
+.roue__bouton img {
+  display: block;
+  width: auto;
+  height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 18px rgb(17 17 17 / 0.12));
+  transition: transform 0.3s var(--ease-doux);
+}
+/* La sauce du milieu : main au survol (cliquable), elle se soulève un peu */
+.roue__item.est-centre .roue__bouton {
+  cursor: pointer;
+}
+.roue__item.est-centre:hover .roue__bouton img {
+  transform: translateY(-6px) scale(1.03);
+}
+.roue__legende {
+  display: grid;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--c-encre-doux);
+  transition: opacity 0.3s;
+}
+.roue__legende strong {
+  font-weight: 600;
+  color: var(--c-encre);
+}
+/* Au milieu, le nom est déjà écrit en grand dessous : on cache la légende */
+.roue__item.est-centre .roue__legende {
+  opacity: 0;
+}
+/* La sauce phare : un petit badge rouge au-dessus */
+.roue__item.est-phare::before {
+  content: 'Sauce phare';
+  position: absolute;
+  top: -4px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.roue__fleche {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--c-encre);
+  border-radius: 50%;
+  background: var(--c-fond);
+  color: var(--c-encre);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+.roue__fleche:hover {
+  background: var(--c-encre);
+  color: var(--c-fond);
+}
+/* Le texte de la sauce du milieu */
+.roue__infos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 200px;
+  margin-top: 6px;
+  text-align: center;
+}
+.roue__infos > * {
+  margin: 0;
+}
+.roue__phare {
+  margin-bottom: 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+.roue__saveur {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-encre-doux);
+}
+.roue__nom {
+  margin-top: 4px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.roue__phrase {
+  margin-top: 6px;
+  font-size: 1rem;
+  color: var(--c-encre-doux);
+}
+.roue__ligne {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.roue__piquant {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.roue__prix {
+  font-weight: 600;
+}
+.roue__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (max-aspect-ratio: 4/5) {
+  .roue__entete {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .roue__aide {
+    text-align: left;
+  }
+  .roue__fleche {
+    display: none;
+  }
 }

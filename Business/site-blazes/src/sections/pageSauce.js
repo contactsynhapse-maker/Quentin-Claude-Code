@@ -9,7 +9,8 @@
  *     braise de Back to Burn) ;
  *   - flèches (ou ← → au clavier, ou glisser du doigt) : la bouteille
  *     sort d'un côté, la suivante entre de l'autre ;
- *   - fermeture : × ou Échap, le cercle se referme sur la bouteille.
+ *   - fermeture : « Retour », Échap ou le bouton retour du navigateur,
+ *     le cercle se referme sur la bouteille.
  *
  * Astuce 3D : deux bouteilles seulement, qui se relaient (pendant que
  * l'une est à l'écran, l'autre reçoit l'étiquette de la suivante).
@@ -182,16 +183,21 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFerm
   }
 
   /* ---------- Fermer ---------- */
+  let enFermeture = false;
   function fermer() {
-    if (!ouverte) return;
+    if (!ouverte || enFermeture) return;
+    enFermeture = true;
     afficher(courant, false);
+    // Prévient tout de suite (la roue se cale sur cette sauce et dézoome
+    // pendant que le cercle se referme)
+    surFermeture?.(courant);
     const fin = () => {
       page.hidden = true;
       ouverte = false;
       lenis?.start();
       document.documentElement.classList.remove('page-sauce-ouverte');
+      enFermeture = false;
       declencheur?.focus({ preventScroll: true });
-      surFermeture?.();
     };
     if (animationsReduites) return fin();
     gsap.to(page, { clipPath: cercle(0), duration: 0.6, ease: 'expo.in', onComplete: fin });

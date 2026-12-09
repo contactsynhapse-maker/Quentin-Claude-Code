@@ -51,7 +51,7 @@
         <img src="/src/assets/marque/logo-blazes.webp" alt="Blazes Hot Sauces" width="640" height="234" />
       </a>
       <nav class="entete__nav" aria-label="Navigation principale">
-        <a href="#gamme">La gamme</a>
+        <a href="#toute-la-gamme">La gamme</a>
         <a href="#coffret">Coffret</a>
         <a href="#personnaliser">Personnaliser</a>
         <a href="#contact">Contact</a>
@@ -161,55 +161,35 @@
 
         <div class="hero__bas">
           <p class="hero__accroche">Sauces piquantes artisanales — Toulouse</p>
-          <a class="hero__scroll" href="#sauces">
-            <span>Scroll</span>
-            <span class="hero__scroll-trait" aria-hidden="true"></span>
+          <!-- Le bouton principal : évident, au centre, sous la bouteille.
+               (La bouteille aussi est cliquable : voir hero/scene-hero.js) -->
+          <a class="bouton bouton--encre hero__bouton" href="#toute-la-gamme" data-vers-sauces>
+            Accéder aux sauces <span aria-hidden="true">→</span>
           </a>
+          <p class="hero__accroche hero__accroche--droite">12 recettes · faites main</p>
         </div>
       </section>
 
-      <!-- ============ SECTION 2 · L'ORIGINALE ============
-           La bouteille Everything Toulouse réapparaît en 3D, au centre,
-           avec ses fruits (pêche, abricot, piment) qui éclatent autour. -->
-      <section class="intro" id="sauces" aria-labelledby="intro-titre">
-        <div class="intro__ingredients decouverte__ingredients decouverte__ingredients--arriere" aria-hidden="true"></div>
-        <div class="intro__ingredients decouverte__ingredients decouverte__ingredients--avant" aria-hidden="true"></div>
-        <div class="intro__contenu">
-          <div class="intro__gauche">
-            <p class="surtitre revele">Everything Toulouse · l'originale</p>
-            <h2 class="intro__titre revele" id="intro-titre">Pêche,<br /> abricot,<br /> piment.</h2>
+      <!-- ============ SECTION 2 · LA ROUE DES SAUCES ============
+           Les 12 sauces sur une roue que l'on fait tourner (flèches,
+           glisser, trackpad, clavier). Clic sur celle du milieu : sa page
+           détaillée s'ouvre avec un léger zoom. (sections/roue.js) -->
+      <section class="roue" id="toute-la-gamme" aria-labelledby="roue-titre">
+        <div class="roue__entete">
+          <div>
+            <p class="surtitre">La gamme · 12 sauces</p>
+            <h2 class="roue__titre" id="roue-titre">Nos sauces</h2>
           </div>
-          <div class="intro__colonne">
-            <p class="intro__texte revele">
-              La première recette Blazes, la summer vibes. La fraîcheur fruitée de la pêche et de l'abricot,
-              une acidité parfaitement dosée, et un piment antillais qui arrive en douceur.
-            </p>
-            <div class="fiche__achat revele">
-              <span class="fiche__prix">9,90 €</span>
-              <button class="bouton bouton--accent bouton--magnetique" type="button" data-ajouter="everything-toulouse">Ajouter au panier</button>
-            </div>
-          </div>
+          <p class="roue__aide">De la plus douce <span aria-hidden="true">←</span> à la plus forte <span aria-hidden="true">→</span><br />Fais tourner la roue, clique sur une sauce pour la découvrir.</p>
         </div>
-      </section>
-
-      <!-- ============ SECTION 3 · LA GAMME : le grand titre ============
-           Au scroll, un piment tombe et écrase le mot "forte". -->
-      <section class="titre-gamme" id="gamme" aria-labelledby="titre-gamme">
-        <p class="surtitre">La gamme · 12 sauces</p>
-        <h2 class="titre-gamme__texte" id="titre-gamme">
-          <span class="titre-gamme__ligne">De la plus douce</span>
-          <span class="titre-gamme__ligne">à la plus <span class="titre-gamme__forte">forte<span class="titre-gamme__point">.</span></span></span>
-        </h2>
-        <img class="titre-gamme__piment" src="/src/assets/ingredients/piment-long-1.webp" alt="" aria-hidden="true" loading="lazy" />
-        <div class="titre-gamme__eclats" aria-hidden="true"></div>
-      </section>
-
-      <!-- ============ SECTION 4 · TOUTE LA GAMME (vue d'ensemble) ============ -->
-      <section class="grille" id="toute-la-gamme" aria-labelledby="grille-titre">
-        <h2 class="sr-only" id="grille-titre">Toute la gamme</h2>
-        <p class="grille__texte">12 sauces · 100 ml · 9,90 € — clique sur une bouteille pour la découvrir.</p>
-        <ul class="grille__liste"><!--CARTES-->
-        </ul>
+        <div class="roue__corps">
+          <button class="roue__fleche roue__fleche--gauche" type="button" data-sens="-1" aria-label="Sauce plus douce">←</button>
+          <div class="roue__scene">
+            <ul class="roue__piste" aria-label="Les 12 sauces"></ul>
+          </div>
+          <button class="roue__fleche roue__fleche--droite" type="button" data-sens="1" aria-label="Sauce plus forte">→</button>
+        </div>
+        <div class="roue__infos" aria-live="polite"></div>
       </section>
 
       <!-- ============ SECTION 5 · LE COFFRET (nouveauté) ============ -->
@@ -346,7 +326,7 @@
           <button class="page-sauce__fleche" type="button" data-sens="-1" aria-label="Sauce précédente">←</button>
           <button class="page-sauce__fleche" type="button" data-sens="1" aria-label="Sauce suivante">→</button>
         </div>
-        <button class="page-sauce__fermer" type="button" aria-label="Fermer la fiche">×</button>
+        <button class="page-sauce__fermer" type="button" aria-label="Retour aux sauces"><span aria-hidden="true">←</span> Retour</button>
       </div>
     </div>
 

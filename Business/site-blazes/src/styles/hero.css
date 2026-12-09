@@ -166,9 +166,11 @@
   left: var(--gouttiere);
   right: var(--gouttiere);
   bottom: 0;
-  display: flex;
-  justify-content: space-between;
+  /* 3 colonnes : accroche · BOUTON au centre (sous la bouteille) · info */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  gap: 20px;
   padding: 18px 0 22px;
   border-top: 1px solid var(--c-trait);
   font-size: 0.6875rem; /* 11 px */
@@ -226,5 +228,45 @@
   }
   .hero__mot-zone {
     transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   « ACCÉDER AUX SAUCES » : le bouton principal de l'accueil, centré
+   sous la bouteille. Grand, noir, impossible à rater.
+   ------------------------------------------------------------------ */
+.hero__accroche--droite {
+  padding-right: 64px; /* place pour le petit bouton « remonter » */
+  text-align: right;
+}
+.hero__bouton {
+  gap: 12px;
+  padding: 1.05em 2.1em;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  box-shadow: 0 14px 30px -14px rgb(17 17 17 / 0.5);
+  transition: transform 0.25s var(--ease-doux), background-color 0.25s;
+}
+.hero__bouton span {
+  transition: transform 0.25s var(--ease-doux);
+}
+.hero__bouton:hover {
+  transform: translateY(-2px);
+}
+.hero__bouton:hover span {
+  transform: translateX(4px);
+}
+/* La bouteille 3D est cliquable : main au survol */
+.hero.survol-bouteille {
+  cursor: pointer;
+}
+@media (max-aspect-ratio: 4/5) {
+  .hero__bas {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .hero__bas .hero__accroche {
+    display: none;
   }
 }
