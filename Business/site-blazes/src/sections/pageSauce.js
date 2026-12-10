@@ -130,7 +130,7 @@ export function initialiserPageSauce({ animationsReduites, webgl, lenis, surFerm
     const r = origine?.getBoundingClientRect();
     centre.x = r ? r.left + r.width / 2 : innerWidth / 2;
     centre.y = r ? r.top + r.height / 2 : innerHeight / 2;
-    page.querySelector('.page-sauce__fermer').focus({ preventScroll: true });
+    page.querySelector('.page-sauce__fermer').focus({ preventScroll: true, focusVisible: false }) /* pas de contour si on a cliqué à la souris */;
 
     if (webgl) {
       await preparer3D();

@@ -62,6 +62,17 @@
 .hero__lettres {
   display: inline-block;
 }
+/* Tant que la police Anton n'est pas prête, le mot BLAZES et son reflet
+   restent invisibles (site.js ajoute .hero-pret puis lance l'arrivée des
+   lettres). Sécurité : s'ils n'ont rien reçu au bout de 3 s, ils
+   s'affichent quand même. */
+.mode-site:not(.hero-pret) .hero__mot-zone {
+  opacity: 0;
+  animation: hero-secours 0s 3s forwards;
+}
+@keyframes hero-secours {
+  to { opacity: 1; }
+}
 /* L'espace entre le E et le S : nul sur ordinateur, ouvert sur téléphone */
 .hero__trou {
   display: inline-block;

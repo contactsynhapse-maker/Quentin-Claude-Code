@@ -41,12 +41,24 @@ export function lancerSite({ animationsReduites, webgl }) {
   const mot = hero.querySelector('h1.hero__mot');
 
   /* ---------- 1. Intro : les lettres montent ligne par ligne ---------- */
-  function intro() {
-    if (animationsReduites) return;
-    // expo.out : démarre vite et freine longuement → mouvement "luxe"
-    gsap.from('.hero h1 .hero__lettres', { yPercent: 105, duration: 1.4, ease: 'expo.out', stagger: 0.12 });
-    gsap.from('.hero__reflet', { opacity: 0, duration: 1.6, delay: 0.5, ease: 'power2.out' });
-    gsap.from(['.hero__bouton', '.hero__bas > *'], { y: 12, opacity: 0, duration: 1, delay: 0.6, stagger: 0.1, ease: 'power3.out' });
+  // On attend la VRAIE police (Anton) avant de montrer le mot : sinon il
+  // apparaît d'abord dans une police de secours puis « saute » (au plus
+  // 2,5 s d'attente, pour ne jamais bloquer l'accueil).
+  async function intro() {
+    // le bouton et la ligne du bas n'attendent pas la police
+    if (!animationsReduites) gsap.from(['.hero__bouton', '.hero__bas > *'], { y: 12, opacity: 0, duration: 1, delay: 0.3, stagger: 0.1, ease: 'power3.out' });
+    try {
+      await Promise.race([document.fonts.load('400 100px Anton'), new Promise((ok) => setTimeout(ok, 2500))]);
+    } catch {
+      /* police indisponible : on montre le mot quand même */
+    }
+    if (!animationsReduites) {
+      // expo.out : démarre vite et freine longuement → mouvement "luxe"
+      gsap.from('.hero h1 .hero__lettres', { yPercent: 105, duration: 1.3, ease: 'expo.out', stagger: 0.12 });
+      gsap.from('.hero__reflet', { opacity: 0, duration: 1.4, delay: 0.4, ease: 'power2.out' });
+    }
+    // (les lettres sont déjà cachées sous leur ligne : aucun flash)
+    document.documentElement.classList.add('hero-pret');
   }
 
   /* ---------- 3. La 3D du hero ---------- */

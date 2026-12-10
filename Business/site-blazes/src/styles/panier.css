@@ -1147,3 +1147,93 @@
   font-size: 0.875rem;
   color: var(--c-encre-doux);
 }
+
+/* ---------- Page commande : un chouïa plus grande (lecture confortable) ---------- */
+.page-commande__corps {
+  max-width: 1400px;
+  padding-top: 48px;
+}
+.page-commande__titre {
+  font-size: clamp(2.9rem, 4.9vw, 4.6rem);
+  margin-bottom: 28px;
+}
+.page-commande__retour {
+  height: 56px;
+  font-size: 1.0625rem;
+}
+.page-commande__logo img {
+  height: 52px;
+}
+.page-commande__etapes {
+  font-size: 1rem;
+}
+.page-commande__etapes span {
+  width: 30px;
+  height: 30px;
+  font-size: 0.875rem;
+}
+.page-commande .commande__titre {
+  font-size: 0.9375rem;
+}
+.page-commande .option {
+  padding: 18px 20px;
+  font-size: 1.0625rem;
+}
+.page-commande .champ-commande span {
+  font-size: 0.9375rem;
+}
+.page-commande .champ-commande input {
+  min-height: 58px;
+  font-size: 1.125rem;
+}
+.page-commande .commande__note {
+  font-size: 0.9375rem;
+}
+.page-commande .totaux div {
+  font-size: 1.0625rem;
+}
+.page-commande .bouton--large {
+  min-height: 64px;
+  font-size: 1.125rem;
+}
+.page-commande__recap {
+  padding: 32px;
+}
+.recap__titre {
+  font-size: 2.1rem;
+}
+.recap__ligne {
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+}
+.recap__visuel {
+  width: 84px;
+  height: 84px;
+}
+.recap__texte strong,
+.recap__prix {
+  font-size: 1.125rem;
+}
+.recap__texte small,
+.recap__rassurance {
+  font-size: 0.9375rem;
+}
+.page-commande .option__texte {
+  font-size: 1.0625rem;
+}
+.page-commande .option__texte small {
+  font-size: 0.9375rem;
+}
+.page-commande .option__droite {
+  font-size: 1.0625rem;
+}
+/* l'image du produit reste dans sa vignette */
+.recap__visuel {
+  overflow: visible;
+}
+.recap__visuel img {
+  width: auto;
+  height: auto;
+  /* en px : un % de hauteur n'est pas fiable dans une case de grille */
+  max-width: 66px;
+  max-height: 70px;
+}

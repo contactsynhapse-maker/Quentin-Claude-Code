@@ -17,10 +17,10 @@
  * TECHNIQUE
  *  - Un « geste » = une suite d'événements `wheel` rapprochés (un
  *    trackpad en envoie des dizaines par glissé, plus l'élan qui suit).
- *    Un silence de 250 ms = fin du geste.
- *  - On additionne les déplacements du geste ; dès qu'il est clairement
- *    vertical, on change de page UNE fois, et on ignore la fin du geste
- *    (l'élan du trackpad ne fait donc pas sauter deux pages).
+ *  - Dès qu'un geste est vertical, on change de page tout de suite. La
+ *    fin de l'élan est ignorée (pas de double saut), MAIS on reste à
+ *    l'écoute : un demi-tour ou une nouvelle impulsion est pris en
+ *    compte immédiatement, même en pleine transition.
  *  - Lenis (le scroll fluide) ne traite plus la molette (option
  *    `virtualScroll`) : c'est nous qui faisons les transitions, avec
  *    lenis.scrollTo(). Les liens, le clavier et la barre de défilement
@@ -56,44 +56,57 @@ export function initialiserPages({ lenis, animationsReduites }) {
         liste.push(fin);
       }
     }
-    return liste
-      .map((y) => Math.round(Math.min(Math.max(y, 0), max)))
-      .sort((a, b) => a - b)
-      .filter((y, k, t) => k === 0 || y - t[k - 1] > 30);
+    // pas de « mini-étape » : deux arrêts trop proches n'en font qu'un
+    // (sinon il faudrait faire défiler pour seulement quelques pixels)
+    const tries = liste.map((y) => Math.round(Math.min(Math.max(y, 0), max))).sort((a, b) => a - b);
+    const propres = [];
+    for (const y of tries) if (!propres.length || y - propres.at(-1) > innerHeight * 0.4) propres.push(y);
+    // …mais on peut toujours descendre jusqu'en bas de la page
+    if (max - propres.at(-1) > 30) propres.push(max);
+    return propres;
   }
 
-  /* ---------- Aller à la page suivante / précédente ---------- */
+  /* ---------- Aller à la page suivante / précédente ----------
+     Très réactif : on peut agir PENDANT une transition.
+      - même sens  → on enchaîne sur la page d'après (navigation rapide) ;
+      - sens inverse → demi-tour immédiat vers la page d'où l'on vient.
+     Le mouvement part tout de suite et freine en douceur à l'arrivée. */
   let enMouvement = false;
-  let finMouvement = 0;
+  let sensMouvement = 0;
+  let cibleMouvement = 0;
+  let derniereDecision = -1e9;
   function aller(sens) {
     const ici = lenis.scroll;
     const liste = arrets();
-    const cible = sens > 0 ? liste.find((y) => y > ici + 20) : [...liste].reverse().find((y) => y < ici - 20);
+    const depart = enMouvement && sens === sensMouvement ? cibleMouvement : ici;
+    const cible = sens > 0 ? liste.find((y) => y > depart + 20) : [...liste].reverse().find((y) => y < depart - 20);
     if (cible === undefined) return;
     enMouvement = true;
+    sensMouvement = sens;
+    cibleMouvement = cible;
+    derniereDecision = performance.now();
     lenis.scrollTo(cible, {
-      duration: animationsReduites ? 0 : 1,
+      // un peu plus long pour une grande distance, jamais plus d'une seconde
+      duration: animationsReduites ? 0 : Math.min(0.95, 0.5 + Math.abs(cible - ici) / 2600),
       immediate: animationsReduites,
-      lock: true, // pendant le glissement, le reste du geste est ignoré
       force: true,
-      // départ et arrivée en douceur
-      easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+      easing: (t) => 1 - Math.pow(1 - t, 4), // départ immédiat, arrivée très douce
       onComplete: () => {
-        enMouvement = false;
-        finMouvement = performance.now();
+        if (cibleMouvement === cible) enMouvement = false;
       },
     });
-    if (animationsReduites) {
-      enMouvement = false;
-      finMouvement = performance.now();
-    }
+    if (animationsReduites) enMouvement = false;
   }
 
   /* ---------- La molette / le trackpad ---------- */
   // Lenis n'avance plus tout seul à la molette : c'est nous qui décidons
   lenis.options.virtualScroll = (data) => !(data.event.type === 'wheel' && !surSuperposition());
 
+  // Un « geste » : { dx, dy (cumulés), decide, sens, pic, creux }
+  //  decide : false (on observe) · 'vertical' (page changée) ·
+  //           'horizontal' (geste de côté) · 'traine' (fin d'élan)
   let geste = null;
+  const neuf = (ady) => ({ dx: 0, dy: 0, decide: false, sens: 0, pic: ady, creux: ady });
   addEventListener(
     'wheel',
     (e) => {
@@ -103,47 +116,53 @@ export function initialiserPages({ lenis, animationsReduites }) {
       const echelle = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; // lignes / pages → px
       const dx = e.deltaX * echelle;
       const dy = e.deltaY * echelle;
-
-      // Nouveau geste ? Oui si :
-      //  - silence de plus de 250 ms (doigts levés, molette lâchée) ;
-      //  - ou, après une transition (+ 450 ms de repos), une nouvelle
-      //    impulsion nette : cran de molette (≥ 50 px) ou trackpad qui
-      //    repart plus fort que l'élan qui s'éteint.
       const ady = Math.abs(dy);
-      const nouveau =
-        !geste ||
-        maintenant - geste.dernier > 250 ||
-        (geste.decide && !enMouvement && maintenant - finMouvement > 450 && (ady >= 50 || (ady > 25 && ady > geste.precedent * 1.8)));
-      // (un geste commencé PENDANT une transition est ignoré en entier :
-      //  c'est la fin du précédent, ou un geste trop pressé)
-      if (nouveau) geste = { dx: 0, dy: 0, decide: enMouvement || maintenant - finMouvement < 450 ? 'ignore' : false, precedent: 0, max: 0 };
+      const signe = Math.sign(dy);
+
+      if (!geste || maintenant - geste.dernier > 160) {
+        // Après un silence : nouveau geste… sauf si ce n'est sans doute que
+        // la suite de l'élan du précédent (même sens, peu après). Dans ce
+        // cas on reste à l'affût : s'il ré-accélère, c'est un nouveau geste.
+        const cran = ady >= 50 && maintenant - derniereDecision > 300; // cran de molette souris
+        const suite = geste && (geste.decide === 'vertical' || geste.decide === 'traine') && signe === geste.sens && !cran && maintenant - derniereDecision < 1200;
+        geste = neuf(ady);
+        if (suite) Object.assign(geste, { decide: 'traine', sens: signe });
+      } else if (geste.decide === 'vertical' || geste.decide === 'traine') {
+        // Pendant un geste déjà « utilisé » : on guette une nouvelle intention
+        if (ady > geste.pic) geste.pic = geste.creux = ady;
+        else geste.creux = Math.min(geste.creux, ady);
+        const demiTour = signe !== 0 && signe !== geste.sens && ady > 3;
+        const relance = (geste.decide === 'traine' || geste.creux < geste.pic * 0.6) && ady > geste.creux * 1.8 + 8;
+        if (demiTour || relance) geste = neuf(ady);
+      }
       geste.dernier = maintenant;
-      geste.precedent = ady;
-      geste.max = Math.max(geste.max, ady, Math.abs(dx));
       geste.dx += dx;
       geste.dy += dy;
-      // pendant une transition et juste après : on ne décide rien
-      if (geste.decide || enMouvement || maintenant - finMouvement < 450) return;
-      // la toute fin d'un élan (petits mouvements) ne compte pas : il faut une vraie impulsion
-      if (geste.max < 10) return;
+      if (geste.decide) return;
 
-      // Sur la roue : il faut un geste vertical franc (long et bien droit)
+      // Sur la roue : il faut un geste vertical franc (long et bien droit) ;
+      // ailleurs, le moindre geste vertical suffit
       const surRoue = !!e.target.closest?.('.roue__corps');
-      const seuil = surRoue ? 140 : 24;
-      const droiture = surRoue ? 2.6 : 1.1;
+      const seuil = surRoue ? 120 : 8;
+      const droiture = surRoue ? 2.4 : 1;
       const ax = Math.abs(geste.dx);
       const ay = Math.abs(geste.dy);
-      if (ay > seuil && ay > droiture * ax) {
+      // un cran de molette de souris (gros pas, purement vertical) est
+      // toujours un choix délibéré, même sur la roue
+      const cranSouris = ady >= 100 && dx === 0;
+      if ((ay > seuil || cranSouris) && ay > droiture * ax) {
         geste.decide = 'vertical';
-        aller(Math.sign(geste.dy));
-      } else if (ax > 30 && ax > ay) {
+        geste.sens = Math.sign(geste.dy);
+        geste.pic = geste.creux = ady;
+        aller(geste.sens);
+      } else if (ax > 30 && ax > ay * 1.2) {
         geste.decide = 'horizontal'; // geste de côté : il ne fera jamais défiler la page
       }
     },
     { passive: false }
   );
 
-  /* ---------- Le clavier : mêmes pages ---------- */
+  /* ---------- Le clavier : mêmes pages (enchaînables aussi) ---------- */
   addEventListener('keydown', (e) => {
     if (surSuperposition() || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"]')) return;
@@ -152,7 +171,7 @@ export function initialiserPages({ lenis, animationsReduites }) {
     const sens = touches[e.key];
     if (!sens) return;
     e.preventDefault();
-    if (!enMouvement) aller(sens);
+    aller(sens);
   });
 
   return { aller };

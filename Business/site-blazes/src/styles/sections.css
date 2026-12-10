@@ -2570,6 +2570,59 @@
   background: #f4f1ec;
   color: #111;
 }
+/* ------------------------------------------------------------------
+   Fiche sauce — retouches finales
+   - le bouton Retour est centré en bas de la page ;
+   - la description est encore plus grande (on la lit sans effort) ;
+   - la barre de défilement de la colonne prend la teinte du fond
+     (plus de barre blanche qui « casse » les fonds colorés).
+   ------------------------------------------------------------------ */
+.page-sauce .page-sauce__fermer {
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+}
+/* le texte n'est plus sous le bouton : il peut descendre plus bas */
+.page-sauce .decouverte__fiches {
+  padding-bottom: 130px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 110px, #000 calc(100% - 110px), transparent calc(100% - 40px));
+  mask-image: linear-gradient(to bottom, transparent 70px, #000 110px, #000 calc(100% - 110px), transparent calc(100% - 40px));
+  /* barre fine, couleur du texte en transparence, sans rail */
+  scrollbar-width: thin;
+  scrollbar-color: rgb(17 17 17 / 0.28) transparent;
+}
+.page-sauce .est-sombre .decouverte__fiches {
+  scrollbar-color: rgb(244 241 236 / 0.32) transparent;
+}
+/* (Safari) même barre teintée */
+.page-sauce .decouverte__fiches::-webkit-scrollbar {
+  width: 8px;
+  background: transparent;
+}
+.page-sauce .decouverte__fiches::-webkit-scrollbar-track {
+  background: transparent;
+}
+.page-sauce .decouverte__fiches::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: rgb(17 17 17 / 0.28);
+}
+.page-sauce .est-sombre .decouverte__fiches::-webkit-scrollbar-thumb {
+  background: rgb(244 241 236 / 0.32);
+}
+.page-sauce .fiche__phrase {
+  font-size: 1.5rem;
+}
+.page-sauce .fiche__description {
+  max-width: 58ch;
+  font-size: 1.375rem;
+  line-height: 1.55;
+}
+.page-sauce .fiche__bloc p,
+.page-sauce .fiche__accords li {
+  font-size: 1.25rem;
+}
+
 /* Flèches sauce précédente / suivante : plus grosses aussi */
 .page-sauce .page-sauce__fleche {
   width: 62px;

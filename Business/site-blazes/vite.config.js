@@ -144,8 +144,25 @@ function pluginGamme() {
   };
 }
 
+// La police du grand mot BLAZES (Anton) est demandée DÈS le début du
+// chargement (<link rel="preload">) : sans ça, le mot s'affichait d'abord
+// dans une police de secours, puis « sautait » quand Anton arrivait.
+function pluginPrechargement() {
+  return {
+    name: 'blazes-prechargement',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const fichier = Object.keys(ctx.bundle || {}).find((f) => /anton-latin-400-normal.*\.woff2$/.test(f));
+        if (!fichier) return html; // (en développement : rien à faire)
+        return html.replace('</title>', `</title>\n    <link rel="preload" href="/${fichier}" as="font" type="font/woff2" crossorigin />`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [pluginGamme()],
+  plugins: [pluginGamme(), pluginPrechargement()],
   // __VERSION__ dans le JavaScript (pied de page de la version téléphone)
   define: { __VERSION__: JSON.stringify(VERSION) },
   // "npm run final" (vite preview) : le navigateur redemande toujours la
