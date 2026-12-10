@@ -270,12 +270,15 @@ export function initialiserRoue({ animationsReduites, pageSauce, lenis }) {
     animer();
   });
 
-  /* ---------- Trackpad : glissé horizontal à deux doigts ---------- */
+  /* ---------- Trackpad : glissé horizontal à deux doigts ----------
+     Seule la part HORIZONTALE du geste fait tourner la roue. La page,
+     elle, ne bouge que sur un geste vertical franc (voir ui/pages.js) :
+     un glissé un peu de travers ne fait donc plus monter le site. */
   let finMolette;
-  scene.addEventListener(
+  section.querySelector('.roue__corps').addEventListener(
     'wheel',
     (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical : on laisse défiler la page
+      if (Math.abs(e.deltaX) < Math.abs(e.deltaY) * 0.35) return; // geste nettement vertical
       e.preventDefault();
       cible += e.deltaX / (espacement * 1.6);
       animer();

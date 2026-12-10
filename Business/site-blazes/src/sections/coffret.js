@@ -40,7 +40,7 @@ export function initialiserCoffret({ animationsReduites, surCommande }) {
           <span class="pastille__saveur">${s.saveur}</span>
           <span class="piquant__barres" role="img" aria-label="Piquant ${s.piquant} sur 5">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= s.piquant ? 'on' : ''}"></i>`).join('')}</span>
         </span>
-        <span class="pastille__coche" aria-hidden="true"></span>
+        <span class="pastille__places" aria-hidden="true"></span>
       </button>`;
     liste.append(li);
   }
@@ -54,8 +54,14 @@ export function initialiserCoffret({ animationsReduites, surCommande }) {
       f.classList.toggle('est-pleine', !!s);
       zones[k].classList.toggle('est-pleine', !!s);
     });
+    // Sur chaque carte : le NUMÉRO de son (ou ses) emplacement(s) dans le
+    // coffret — 1, 2, 3, 4 de gauche à droite, comme sur la boîte.
+    // Choisie deux fois ? On voit « 3 » et « 4 ».
     liste.querySelectorAll('.pastille').forEach((b) => {
-      b.classList.toggle('est-choisie', contenu.some((s) => s && s.id === b.dataset.id));
+      const places = contenu.map((s, k) => (s && s.id === b.dataset.id ? k + 1 : 0)).filter(Boolean);
+      b.classList.toggle('est-choisie', places.length > 0);
+      b.querySelector('.pastille__places').innerHTML = places.map((n) => `<span>${n}</span>`).join('');
+      b.setAttribute('aria-label', places.length ? `${b.querySelector('strong').textContent} (emplacement${places.length > 1 ? 's' : ''} ${places.join(' et ')})` : b.querySelector('strong').textContent);
     });
     texteFleche.textContent = n === 4 ? 'Ton coffret est prêt !' : n === 0 ? 'Choisis tes 4 sauces' : `Encore ${4 - n} sauce${4 - n > 1 ? 's' : ''}`;
     fleche.classList.toggle('est-complet', n === 4);

@@ -29,8 +29,10 @@ import { initialiserPerso } from './sections/perso.js';
 import { initialiserInteractions } from './ui/interactions.js';
 import { initialiserMenu } from './ui/menu.js';
 import { initialiserDeroulant } from './ui/entete.js';
+import { initialiserPages } from './ui/pages.js';
 import { initialiserBoutique } from './panier/boutique.js';
 import { creerTiroir } from './panier/tiroir.js';
+import { creerPageCommande } from './panier/pageCommande.js';
 import { panier, articleCoffret, articlePerso } from './panier/panier.js';
 
 export function lancerSite({ animationsReduites, webgl }) {
@@ -89,8 +91,10 @@ export function lancerSite({ animationsReduites, webgl }) {
       tiroir.ouvrir('panier');
     },
   });
+  const pageCommande = creerPageCommande({ lenis, versPanier: () => tiroir.ouvrir('panier') });
   tiroir = creerTiroir({
     lenis,
+    versPageCommande: () => pageCommande.ouvrir(),
     versBoutique,
     notifier,
     // Clic sur un article du panier : on le retrouve sur le site
@@ -130,6 +134,9 @@ export function lancerSite({ animationsReduites, webgl }) {
       tiroir.ouvrir('carte');
     })
   );
+  // Le défilement « page par page » (un geste = une section)
+  initialiserPages({ lenis, animationsReduites });
+
   // Quand tout est chargé (images, polices), on recalcule les positions
   window.addEventListener('load', () => ScrollTrigger.refresh());
 

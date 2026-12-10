@@ -2,8 +2,8 @@
  * tiroir.js — le PANIER sur ordinateur : un tiroir qui glisse à droite
  * ------------------------------------------------------------------
  * Le site reste visible derrière (assombri) : on ne perd pas le fil de
- * sa visite. Il accueille les écrans de vues.js : panier → commande →
- * confirmation, et la carte cadeau.
+ * sa visite. Il accueille le panier et la carte cadeau ; « Passer
+ * commande » ouvre la page de commande plein écran (pageCommande.js).
  * Échap ou un clic sur le fond assombri le ferme.
  * ------------------------------------------------------------------
  */
@@ -11,7 +11,7 @@ import { vuePanier, vueCommande, vueConfirmation, vueCarteCadeau } from './vues.
 
 const TITRES = { panier: 'Ton panier', commande: 'Commande', merci: 'Merci !', carte: 'Carte cadeau' };
 
-export function creerTiroir({ lenis, versBoutique, versArticle, notifier }) {
+export function creerTiroir({ lenis, versBoutique, versArticle, notifier, versPageCommande }) {
   const tiroir = document.querySelector('.tiroir');
   const titre = tiroir.querySelector('.tiroir__titre');
   const corps = tiroir.querySelector('.tiroir__corps');
@@ -31,7 +31,8 @@ export function creerTiroir({ lenis, versBoutique, versArticle, notifier }) {
     titre.textContent = TITRES[ecran];
     if (ecran === 'panier')
       desabonner = vuePanier(zone, {
-        versCommande: () => afficher('commande'),
+        // ordinateur : « Passer commande » ouvre la vraie page de commande
+        versCommande: () => (versPageCommande ? (fermer(), versPageCommande()) : afficher('commande')),
         versBoutique: () => { fermer(); versBoutique(); },
         versArticle: versArticle && ((l) => { if (l.type !== 'carte') fermer(); versArticle(l, afficher); }),
       });

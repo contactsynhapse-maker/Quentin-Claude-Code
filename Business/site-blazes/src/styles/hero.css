@@ -239,7 +239,8 @@
   padding-right: 64px; /* place pour le petit bouton « remonter » */
   text-align: right;
 }
-.hero__bouton {
+.hero .bouton.hero__bouton {
+  /* (sélecteur renforcé : passe devant « .mode-site .bouton ») */
   /* Posé juste SOUS la bouteille : la ligne de sol (--sol) + un petit écart */
   position: absolute;
   z-index: 3;
@@ -247,13 +248,17 @@
   right: 0;
   width: max-content;
   margin-inline: auto; /* centré (pas de translate : GSAP l'écraserait) */
-  top: calc(var(--sol) + clamp(26px, 5vh, 52px));
-  gap: 12px;
-  padding: 1.15em 2.4em;
-  font-size: 1.0625rem;
+  /* Au MILIEU entre le pied de la bouteille (--sol) et la ligne du bas
+     (≈ 60 px du bas) ; − 31 px = la moitié de la hauteur du bouton */
+  top: calc((var(--sol) + 100% - 60px) / 2 - 31px);
+  height: 62px;
+  gap: 14px;
+  padding: 0 2.6em;
+  border-radius: 6px; /* rectangle aux coins à peine arrondis : plus pro */
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: none;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   box-shadow: 0 16px 34px -14px rgb(215 38 30 / 0.65);
   transition: transform 0.25s var(--ease-doux), background-color 0.25s;
 }

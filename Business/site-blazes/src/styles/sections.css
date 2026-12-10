@@ -948,8 +948,8 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 82px;
-  padding: 8px 30px 8px 8px; /* à droite : la place de la coche */
+  min-height: 92px;
+  padding: 8px 12px 8px 8px;
   border: 1.5px solid var(--c-trait);
   border-radius: 14px;
   background: rgb(255 255 255 / 0.55);
@@ -961,8 +961,8 @@
 }
 .pastille img {
   flex: none;
-  width: 40px;
-  height: 66px;
+  width: 44px;
+  height: 74px;
   object-fit: contain;
 }
 .pastille__texte {
@@ -971,13 +971,14 @@
   min-width: 0;
 }
 .pastille__texte strong {
-  font-size: 0.9875rem;
+  padding-right: 30px; /* la place du numéro */
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.2;
 }
 .pastille__saveur {
-  font-size: 0.8125rem;
-  line-height: 1.25;
+  font-size: 0.9375rem;
+  line-height: 1.3;
   color: var(--c-encre-doux);
 }
 .pastille .piquant__barres {
@@ -993,37 +994,33 @@
   transform: translateY(-2px);
   box-shadow: 0 10px 22px -14px rgb(17 17 17 / 0.4);
 }
-/* Choisie : bord rouge + petite coche en haut à droite */
+/* Choisie : bord rouge + le(s) NUMÉRO(S) d'emplacement en haut à droite */
 .pastille.est-choisie {
   border-color: var(--c-accent);
   background: rgb(215 38 30 / 0.07);
 }
-.pastille__coche {
+.pastille__places {
   position: absolute;
   top: 7px;
   right: 7px;
-  width: 20px;
-  height: 20px;
+  display: flex;
+  gap: 4px;
+}
+.pastille__places span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--c-accent);
-  opacity: 0;
-  transform: scale(0.5);
-  transition: opacity 0.2s, transform 0.25s var(--ease-doux);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  animation: place 0.35s var(--ease-doux);
 }
-.pastille__coche::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 4px;
-  width: 5px;
-  height: 9px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-.pastille.est-choisie .pastille__coche {
-  opacity: 1;
-  transform: scale(1);
+@keyframes place {
+  from { transform: scale(0.3); opacity: 0; }
 }
 @media (max-width: 1100px) {
   .coffret__choix {
@@ -2490,4 +2487,119 @@
   .roue__rangee {
     margin-top: 10px;
   }
+}
+
+/* ==================================================================
+   FICHE SAUCE — version finale (présentation plus grande et lisible)
+   La page se lit comme 3 colonnes : la PRÉSENTATION occupe la gauche
+   (presque la moitié, avec de grands textes), la bouteille 3D est
+   centrée dans le reste. Le bouton « Retour » est en bas à gauche,
+   gros et plein : impossible de le chercher.
+   ================================================================== */
+.page-sauce .decouverte__fiches {
+  width: min(47vw, 860px);
+  padding: 100px clamp(32px, 4vw, 72px) 170px;
+  /* le texte s'efface en haut (sous l'en-tête) et AU-DESSUS du bouton Retour */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 70px, #000 110px, #000 calc(100% - 170px), transparent calc(100% - 110px));
+  mask-image: linear-gradient(to bottom, transparent 70px, #000 110px, #000 calc(100% - 170px), transparent calc(100% - 110px));
+}
+.page-sauce .fiche {
+  inset: 100px clamp(32px, 4vw, 72px) auto;
+}
+.page-sauce .fiche__nom {
+  font-size: clamp(3.4rem, 6vw, 6.4rem);
+}
+.page-sauce .fiche__phrase {
+  font-size: 1.375rem;
+}
+.page-sauce .fiche__description,
+.page-sauce .fiche__bloc p,
+.page-sauce .fiche__accords li {
+  max-width: 62ch;
+  font-size: 1.1875rem;
+  line-height: 1.6;
+}
+.page-sauce .fiche__titre {
+  font-size: 2.1rem;
+}
+.page-sauce .fiche__ingredients li {
+  padding: 10px 16px;
+  font-size: 1.0625rem;
+}
+.page-sauce .fiche__pourqui {
+  font-size: 1.0625rem;
+}
+.page-sauce .fiche__achat .fiche__prix {
+  font-size: 1.75rem;
+}
+.page-sauce .fiche__achat .bouton {
+  min-height: 58px;
+  padding: 0 32px;
+  font-size: 1.0625rem;
+}
+/* Le bouton Retour : en bas à gauche, gros, plein */
+.page-sauce .page-sauce__fermer {
+  top: auto;
+  bottom: 30px;
+  left: clamp(32px, 4vw, 72px);
+  translate: none;
+  gap: 12px;
+  height: 64px;
+  padding: 0 34px 0 28px;
+  border: 0;
+  border-radius: 8px;
+  background: #111;
+  color: #f4f1ec;
+  font-size: 1.125rem;
+  font-weight: 600;
+  opacity: 1;
+  box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.55);
+  transition: transform 0.2s var(--ease-doux), background-color 0.2s;
+}
+.page-sauce .page-sauce__fermer span {
+  font-size: 1.375rem;
+  transition: transform 0.2s var(--ease-doux);
+}
+.page-sauce .page-sauce__fermer:hover {
+  background: var(--c-accent);
+}
+.page-sauce .page-sauce__fermer:hover span {
+  transform: translateX(-4px);
+}
+.page-sauce .est-sombre .page-sauce__fermer {
+  background: #f4f1ec;
+  color: #111;
+}
+/* Flèches sauce précédente / suivante : plus grosses aussi */
+.page-sauce .page-sauce__fleche {
+  width: 62px;
+  height: 62px;
+  font-size: 1.4rem;
+  opacity: 0.9;
+}
+
+/* Le numéro de chaque fenêtre du coffret (1 à 4), sous l'ouverture :
+   il correspond au numéro affiché sur la carte de la sauce choisie */
+.boite__num {
+  position: absolute;
+  left: 50%;
+  bottom: -17%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(17 17 17 / 0.78);
+  color: #fff;
+  font: 700 0.9375rem/1 var(--f-texte, 'Inter Tight', sans-serif);
+  pointer-events: none;
+  transition: background-color 0.3s;
+}
+.boite__zone.est-pleine .boite__num {
+  background: var(--c-accent);
+}
+/* deux numéros (sauce choisie deux fois) : le nom leur laisse la place */
+.pastille:has(.pastille__places span + span) .pastille__texte strong {
+  padding-right: 60px;
 }

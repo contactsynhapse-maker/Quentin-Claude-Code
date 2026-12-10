@@ -733,3 +733,43 @@ html.animations-reduites {
   grid-row: auto;
   margin-top: 6px;
 }
+
+/* Menu ordinateur — version finale : les 12 SAUCES en plus grand
+   (plus de place pour elles, grandes bouteilles, textes lisibles) */
+.mode-site .menu__contenu {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+.mode-site .menu__rubriques a {
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+}
+.mode-site .menu__surtitre {
+  font-size: 1.125rem;
+}
+.mode-site .menu__sauces {
+  gap: 10px;
+}
+.mode-site .menu__sauce {
+  padding: 14px 8px 16px;
+  background: var(--c-voile, rgb(17 17 17 / 0.04));
+}
+.mode-site .menu__sauce:hover {
+  background: var(--c-encre);
+  color: var(--c-fond);
+}
+.mode-site .menu__sauce img {
+  height: clamp(92px, 13vh, 130px);
+  margin-bottom: 8px;
+  transition: transform 0.25s var(--ease-doux);
+}
+.mode-site .menu__sauce:hover img {
+  transform: translateY(-4px) scale(1.04);
+}
+.mode-site .menu__sauce-nom {
+  font-size: 1.45rem;
+}
+.mode-site .menu__sauce-saveur {
+  font-size: 0.9875rem;
+}
+.mode-site .menu__sauce:hover .menu__sauce-saveur {
+  color: rgb(244 241 236 / 0.75);
+}
